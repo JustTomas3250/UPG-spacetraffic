@@ -15,12 +15,21 @@ public partial class MainView: UserControl
 {
     private int[] date = [21, 9, 2026];
     private List<AstroBody> astroBodies;
+    private Destinations destinations;
+    private double maxOrbitRadius;
 
     public MainView()
     {
         InitializeComponent();
+    }
 
-        Data data = new Data("../data/default");
+    public void LoadData(string scenario)
+    {
+        if (scenario == "") return;
+
+        Console.WriteLine("Starting scenario " + scenario);
+
+        Data data = new Data("../data/" + scenario);
         try
         {
             data.ReadData();
@@ -31,11 +40,11 @@ public partial class MainView: UserControl
         }
 
         astroBodies = data.GetBodies();
+        destinations = data.GetDestinations();
 
-        /*foreach(AstroBody i in astroBodies)
-        {
-            Console.WriteLine(i);
-        }*/
+        maxOrbitRadius = data.GetMaxOrbitRadius();
+
+        Console.WriteLine(destinations);
     }
 
     public override void Render(DrawingContext context)
@@ -69,6 +78,16 @@ public partial class MainView: UserControl
         return Bounds.Size.Width / fraction;
     }
 
+    public double HeightToScreenSize(double fraction)
+    {
+        return Bounds.Size.Height / fraction;
+    }
+
+    public double SizeToScreenSize(double fraction)
+    {
+        return Bounds.Size.Width > Bounds.Size.Height ? Bounds.Size.Height / fraction : Bounds.Size.Width / fraction;
+    }
+
     public void DrawDate(DrawingContext context)
     {
         var dateText = new FormattedText(
@@ -85,8 +104,11 @@ public partial class MainView: UserControl
 
     public void DrawAstroBodies(DrawingContext context)
     {
+        if (astroBodies == null) return;
+
         var center = Bounds.Center;
-        double sizeMult = 50;
+        double sizeMult = 0.02;
+        double distMult = 1 / (2 * maxOrbitRadius);
 
         foreach (AstroBody b in astroBodies)
         {
@@ -105,19 +127,56 @@ public partial class MainView: UserControl
             }
             else if (b.GetAType().Equals("asteroid"))
             {
-                brush = Brushes.White;
+                brush = Brushes.Green;
             }
 
-            double x = 0, y = 0;
             if (b.GetParent() == null)
             {
-                x = center.X;
-                y = center.Y;
+                b.SetPosition(center.X, center.Y);
+            }
+            else
+            {
+                double a = b.GetInitialAngle() / 180.0 * Math.PI;
+
+                b.SetPosition(
+                    b.GetParent().x + SizeToScreenSize(1/b.GetOrbitRadius()) * distMult * Math.Cos(a),
+                    b.GetParent().y + SizeToScreenSize(1/b.GetOrbitRadius()) * distMult * Math.Sin(a)
+                );
             }
 
-            double size = b.GetSize() * sizeMult;
+            double size = SizeToScreenSize(1 / b.GetSize()) * sizeMult;
 
-            context.DrawEllipse(brush, null, new Rect(x - size, y - size, size * 2, size * 2));
+            context.DrawEllipse(brush, null, new Rect(b.x - size, b.y - size, size * 2, size * 2));
+
+            var name = new FormattedText(
+                b.GetName(),
+                CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight,
+                Typeface.Default,
+                GetNameWidth(b.GetAType()),
+                brush
+            );
+
+            context.DrawText(
+                name, 
+                new Point(b.x - name.Width / 2, 
+                b.y - GetNameWidth(b.GetAType()) * 2 - size)
+            );
         }
+    }
+
+    private double GetNameWidth(string type)
+    {
+        double returnVal;
+        if (type.Equals("star"))
+            returnVal = SizeToScreenSize(40);
+        else if (type.Equals("planet"))
+            returnVal = SizeToScreenSize(60);
+        else if (type.Equals("moon"))
+            returnVal = SizeToScreenSize(80);
+        else
+            returnVal = SizeToScreenSize(100);
+        
+        return returnVal != 0 ? returnVal : 1;
     }
 }

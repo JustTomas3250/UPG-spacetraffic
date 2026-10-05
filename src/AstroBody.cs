@@ -10,6 +10,8 @@ public class AstroBody
     private int initialAngle;
     private double angularSpeed;
     private int warehouse, prodMin, prodMax;
+    public double x;
+    public double y;
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, int initialAngle, double angularSpeed, 
@@ -47,9 +49,25 @@ public class AstroBody
         return parent;
     }
 
+    public double GetOrbitRadius()
+    {
+        return orbitRadius;
+    }
+
+    public int GetInitialAngle()
+    {
+        return initialAngle;
+    }
+
     public void SetParent(AstroBody parent)
     {
         this.parent = parent;
+    }
+
+    public void SetPosition(double x, double y)
+    {
+        this.x = x;
+        this.y = y;
     }
 
     public override string ToString()
