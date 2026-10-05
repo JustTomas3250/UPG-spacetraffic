@@ -30,5 +30,3 @@ _ReSharper*/
 #Nuget packages folder
 packages/
 *.class
-
-doc/
