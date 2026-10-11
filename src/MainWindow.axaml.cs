@@ -20,7 +20,6 @@ namespace SpaceTraffic
         public MainWindow(string scenario) : this()
         {
             MainViewControl.LoadData(scenario);
-            //TODO: load scenario, or throw an exception if it does not exist
         }
     }
 }

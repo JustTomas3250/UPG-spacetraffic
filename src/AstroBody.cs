@@ -1,3 +1,6 @@
+using System;
+using Avalonia.Media;
+
 namespace SpaceTraffic;
 
 public class AstroBody
@@ -7,14 +10,17 @@ public class AstroBody
     private double size;
     private AstroBody parent;
     private double orbitRadius;
-    private int initialAngle;
+    private double angle;
     private double angularSpeed;
-    private int warehouse, prodMin, prodMax;
-    public double x;
-    public double y;
+    private int warehouse;
+    private int prodMin;
+    private int prodMax;
+    private int warehouseMax;
+    public double x, y;
+    private double distanceFromCenter;
 
     public AstroBody(
-        string name, string type, double size, double orbitRadius, int initialAngle, double angularSpeed, 
+        string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
         int warehouse, int prodMin, int prodMax
     )
     {
@@ -22,11 +28,13 @@ public class AstroBody
         this.type = type;
         this.size = size;
         this.orbitRadius = orbitRadius;
-        this.initialAngle = initialAngle;
+        this.angle = angle;
         this.angularSpeed = angularSpeed;
         this.warehouse = warehouse;
         this.prodMin = prodMin;
         this.prodMax = prodMax;
+
+        warehouseMax = warehouse * new Random().Next(1, 10);
     }
 
     public string GetName()
@@ -54,9 +62,43 @@ public class AstroBody
         return orbitRadius;
     }
 
-    public int GetInitialAngle()
+    public double GetWholeOrbitRadius()
     {
-        return initialAngle;
+        return orbitRadius + size + parent.GetSize();
+    }
+
+    public double GetAngle()
+    {
+        return angle;
+    }
+
+    public double GetAngularSpeed()
+    {
+        return angularSpeed;
+    }
+
+    public bool WithoutProducts()
+    {
+        return warehouseMax == 0;
+    }
+
+    public string GetWarehouseStr()
+    {
+        if (warehouseMax == 0) return "";
+        
+        return warehouse + " / " + warehouseMax;
+    }
+
+    public double GetWarehouseFraction()
+    {
+        if (warehouseMax == 0) return 0;
+
+        return warehouse / (double)warehouseMax;
+    }
+
+    public double GetDistanceFromCenter()
+    {
+        return distanceFromCenter;
     }
 
     public void SetParent(AstroBody parent)
@@ -70,6 +112,25 @@ public class AstroBody
         this.y = y;
     }
 
+    public void SetDistanceFromCenter(double distanceFromCenter)
+    {
+        this.distanceFromCenter = distanceFromCenter;
+    }
+
+    public void AddAngle(double angle)
+    {
+        this.angle = (this.angle + angle) % 360;
+    }
+
+    public void Produce()
+    {
+        Random r = new Random();
+        
+        warehouse += r.Next(prodMin, prodMax);
+        if (warehouse > warehouseMax)
+            warehouse = warehouseMax;
+    }
+
     public override string ToString()
     {
         string p = "-";
@@ -79,7 +140,7 @@ public class AstroBody
         }
 
         return "name: " + name + ", type: " + type + ", size: " + size + ", parent: " + p
-        + ", orbitRadius: " + orbitRadius + ", initialAngle: " + initialAngle + ", angularSpeed: " 
+        + ", orbitRadius: " + orbitRadius + ", angle: " + angle + ", angularSpeed: " 
         + angularSpeed + ", warehouse: " + warehouse + ", prodMin: " + prodMin + ", prodMax" + prodMax;
     }
 }
