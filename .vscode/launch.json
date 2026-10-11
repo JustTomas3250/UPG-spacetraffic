@@ -11,7 +11,7 @@
             "projectPath": "/home/tomas/skola/UPG/SemestralniPrace/spacetraffic-main/src/SpaceTraffic.csproj",
             "launchProfileName": "SpaceTraffic",
             "launchConfigurationId": "SpaceTraffic",
-            "args": []
+            "args": ["test"]
         }
     ]
 }

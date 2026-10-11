@@ -97,11 +97,6 @@ public partial class MainView: UserControl
         return date.GetDateTimeFormats()[0];
     }
 
-    public double SizeToScreenSize(double fraction)
-    {
-        return Bounds.Size.Width > Bounds.Size.Height ? Bounds.Size.Height / fraction : Bounds.Size.Width / fraction;
-    }
-
     public void DrawDate(DrawingContext context)
     {
         var dateText = new FormattedText(
@@ -121,6 +116,7 @@ public partial class MainView: UserControl
         if (data.GetBodies() == null) return;
 
         var center = Bounds.Center;
+        Pen dashed = new(new SolidColorBrush(Color.FromArgb(50, 200, 200, 200)), 2, DashStyle.Dash);
 
         foreach (AstroBody b in data.GetBodies())
         {
@@ -144,6 +140,20 @@ public partial class MainView: UserControl
 
             if (size < 1)
                 size = 1;
+
+            if (b.GetParent() != null)
+            {
+                context.DrawEllipse(
+                    null,
+                    dashed,
+                    new Rect(
+                        (b.GetParent().x - b.GetWholeOrbitRadius()) * scale + center.X,
+                        (b.GetParent().y - b.GetWholeOrbitRadius()) * scale + center.Y,
+                        b.GetWholeOrbitRadius() * 2 * scale,
+                        b.GetWholeOrbitRadius() * 2 * scale
+                    )
+                );
+            }
 
             context.DrawEllipse(
                 brush, 
@@ -209,6 +219,66 @@ public partial class MainView: UserControl
         DrawInfoWindowOutline(
             context, 
             new Point(b.x * scale + bodyEdge + center.X, b.y * scale - bodyEdge + center.Y),
+            windowLD,
+            new Point(windowLD.X, height),
+            new Point(windowLD.X + maxWidth, windowLD.Y)
+        );
+    }
+
+    private void DrawInfoWindowShips(DrawingContext context, SpaceShip s)
+    {
+        var center = Bounds.Center;
+
+        double maxWidth;
+
+        double nameWidth = scale * data.GetMinBodySize();
+        if (nameWidth < 7) nameWidth = 7;
+
+        Point windowLD = new((s.x + data.GetMinBodySize() + 1) * scale + center.X, (s.y - data.GetMinBodySize() - 1) * scale + center.Y);
+
+        var name = PrepareName(s.GetName(), nameWidth, Brushes.Magenta);
+        maxWidth = name.Width;
+
+        var whStr = PrepareWhStr(s.GetItemsStr(), nameWidth * 0.75);
+
+        if (whStr.Width > maxWidth) maxWidth = whStr.Width;
+
+        var dockedStr = new FormattedText(
+                                s.GetDocedString(),
+                                CultureInfo.CurrentCulture,
+                                FlowDirection.LeftToRight,
+                                Typeface.Default,
+                                nameWidth * 0.75,
+                                Brushes.White
+                            );
+
+        if (dockedStr.Width + dockedStr.Height > maxWidth) maxWidth = dockedStr.Width + dockedStr.Height;
+
+        double height = name.Height + whStr.Height + maxWidth / 4 + dockedStr.Height;
+
+        windowLD = TestWindowBounds(
+                        windowLD, 
+                        maxWidth, 
+                        height
+                    );
+
+        height = windowLD.Y - height;
+
+        DrawWhBar(context, maxWidth, windowLD, s.GetCapacityFraction());
+
+        context.DrawText(whStr, new Point(windowLD.X + (maxWidth - whStr.Width) / 2, height + name.Height + dockedStr.Height));
+
+        context.DrawText(dockedStr, new Point(windowLD.X, height + name.Height));
+
+        if (s.loading)
+            Shapes.DrawArrowUp(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
+        else Shapes.DrawArrowDown(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
+
+        context.DrawText(name, new Point(windowLD.X + (maxWidth - name.Width) / 2, height));
+
+        DrawInfoWindowOutline(
+            context, 
+            new Point(s.x * scale + center.X, s.y * scale + center.Y),
             windowLD,
             new Point(windowLD.X, height),
             new Point(windowLD.X + maxWidth, windowLD.Y)
@@ -317,7 +387,7 @@ public partial class MainView: UserControl
 
         foreach (SpaceShip s in data.GetSpaceShips())
         {
-            if (s.Docked())
+            if (s.docked)
             {
                 double a = s.GetAngle() / 180.0 * Math.PI;
                 double orbitRadius = s.GetStart().GetSize() * 2;
@@ -338,6 +408,8 @@ public partial class MainView: UserControl
                     shipSize * scale * 2
                 )
             );
+
+            DrawInfoWindowShips(context, s);
         }
     }
 }

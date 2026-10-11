@@ -8,10 +8,12 @@ public class SpaceShip
     private double speed;
     private AstroBody start;
     private int capacity;
+    private int items;
     private int transferSpeed;
     private string strategy;
     private int maxLoadtime;
-    private bool docked;
+    public bool docked;
+    public bool loading;
     public double x, y;
     private double angle;
 
@@ -27,12 +29,13 @@ public class SpaceShip
 
         docked = true;
         angle = new Random().Next(0, 360);
+        items = 0;
+        loading = true;
     }
 
-    public void SetPosition(double x, double y)
+    public string GetName()
     {
-        this.x = x;
-        this.y = y;
+        return name;
     }
 
     public double GetAngle()
@@ -45,9 +48,28 @@ public class SpaceShip
         return start;
     }
 
-    public bool Docked()
+    public string GetItemsStr()
     {
-        return docked;
+        return items + " / " + capacity;
+    }
+
+    public double GetCapacityFraction()
+    {
+        if (capacity == 0) return 0;
+
+        return items / capacity;
+    }
+
+    public string GetDocedString()
+    {
+        if (docked) return "Docked";
+        return "Transit";
+    }
+
+    public void SetPosition(double x, double y)
+    {
+        this.x = x;
+        this.y = y;
     }
 
     public void AddAngle(double angle)
