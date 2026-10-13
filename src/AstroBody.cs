@@ -6,19 +6,19 @@ namespace SpaceTraffic;
 
 public class AstroBody
 {
-    private string name;
-    private string type;    //star, planet, moon, asteroid
-    private double size;
-    private AstroBody parent;
-    private double orbitRadius;
-    private double angle;
-    private double angularSpeed;
-    private int warehouse;
-    private int prodMin;
-    private int prodMax;
-    private int warehouseMax;
-    public Point pos;
-    private double distanceFromCenter;
+    private string name;                //body name
+    private string type;                //body type (star, planet, moon, asteroid)
+    private double size;                //body size
+    private AstroBody parent;           //body parent (that orbits around)
+    private double orbitRadius;         //distance from parent
+    private double angle;               //angle body is from parent
+    private double angularSpeed;        //speed of orbiting around parent
+    private int warehouse;              //number of items in warehouse
+    private int prodMin;                //minimum of items generated in 1 day
+    private int prodMax;                //maximum of items generated in 1 day
+    private int warehouseMax;           //maximum items in warehouse (random 1x - 10x of initial number of items)
+    public Point pos;                   //body position
+    private double distanceFromCenter;  //absolute distance from center (including parent orbital_radius etc.)
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
@@ -39,6 +39,7 @@ public class AstroBody
         warehouseMax = warehouse * new Random().Next(1, 10);
     }
 
+    //Getters
     public string GetName()
     {
         return name;
@@ -84,6 +85,11 @@ public class AstroBody
         return warehouseMax == 0;
     }
 
+    public int GetWarehouse()
+    {
+        return warehouse;
+    }
+
     public string GetWarehouseStr()
     {
         if (warehouseMax == 0) return "";
@@ -125,9 +131,7 @@ public class AstroBody
 
     public void Produce()
     {
-        Random r = new Random();
-        
-        warehouse += r.Next(prodMin, prodMax);
+        warehouse += new Random().Next(prodMin, prodMax);
         if (warehouse > warehouseMax)
             warehouse = warehouseMax;
     }

@@ -1,25 +1,31 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using Avalonia;
+using Avalonia.Media;
 
 namespace SpaceTraffic;
 
 public class SpaceShip
 {
-    private string name;
-    private double speed;
-    private AstroBody start;
-    private AstroBody end;
-    private int capacity;
-    private int items;
-    private int transferSpeed;
-    private string strategy;
-    private int maxLoadtime;
-    public bool docked;
-    public bool loading;
-    public Point pos;
-    private double angle;
-    private Destinations destinations;
-    private Vector transitVector;
+    private string name;                //name of ship
+    private double speed;               //ship speed on transit mode
+    private AstroBody start;            //planet where ship starts
+    private AstroBody end;              //planet where ship are going
+    private int capacity;               //max items ship can carry
+    private int items;                  //number of items ship are carrying
+    private int transferSpeed;          //number of items ship can load/unload in one day
+    private string strategy;            //loading strategy (FULL, IMMEDIATE, MAX_LOADTIME)
+    private int maxLoadtime;            //max number of days ship is loading (in MAX_LOADTIME mode)
+    public bool docked;                 //ship is docked (true) or on track (false)
+    public bool loading;                //ship is loading (true) or unloading (false)
+    public Point pos;                   //ship position
+    private double angle;               //ship angle when ship is docked on planet orbit
+    private Destinations destinations;  //all destinations probabilities
+    private Vector transitVector;       //vector by which the ship moves on track
+    private List<Point> traveled;       //list of traveled points when ship is on track (for visualization of track)
+    private bool sendShip;              //if ship stops loading, it change this bool to true
+    private int loadDays;               //number of days ship is loading (for MAX_LOADTIME mode)
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -37,7 +43,12 @@ public class SpaceShip
         angle = new Random().Next(0, 360);
         items = 0;
         loading = true;
+        traveled = [];
+        sendShip = false;
+        loadDays = 0;
     }
+
+    //GETTERS
 
     public string GetName()
     {
@@ -59,34 +70,44 @@ public class SpaceShip
         return start;
     }
 
-    public string GetItemsStr()
+    public AstroBody GetEnd()
+    {
+        return end;
+    }
+
+    public List<Point> GetTraveled()
+    {
+        return traveled;
+    }
+
+    public string GetItemsStr() //for ship infoWindow
     {
         return items + " / " + capacity;
     }
 
-    public double GetCapacityFraction()
+    public double GetCapacityFraction() //for ship infoWindow bar
     {
         if (capacity == 0) return 0;
 
         return items / (double)capacity;
     }
 
-    public string GetDocedString()
+    public string GetDocedString()  //for ship infoWindow
     {
         if (docked) return "Docked";
         return "Transit";
     }
 
-    public void SetPosition(double x, double y)
+    public void SetPosition(double x, double y) //setting whole position
     {
         pos = new Point(x, y);
     }
 
-    public void ShipAction()
+    public void ShipAction()    //for ship logic (action in 1 simulation day (load/unload/move to destination))
     {
         if (docked)
         {
-            if (loading) LoadShip();
+            if (loading) LoadShip(transferSpeed);
             else UnloadShip();
             return;
         }
@@ -94,43 +115,84 @@ public class SpaceShip
         SetVector();
     }
 
-    private void LoadShip()
+    private void LoadShip(int load) //when the ship is loading
     {
+        if (sendShip)
+        {
+            SetShipToRoute();
+            return;
+        }
+
         if (strategy.Equals("full"))
         {
-            int load = transferSpeed;
             if (load + items > capacity)
                 load = capacity - items;
 
             items += start.LoadShip(load);
         }
+        else if (strategy.Equals("immediate"))
+        {
+            if (load + items > capacity)
+                load = capacity - items;
+
+            int wh = start.LoadShip(load);
+
+            items += wh;
+
+            if (wh < load)
+                sendShip = true;
+        }
+        else if (strategy.Equals("max_loadtime"))
+        {
+            loadDays++;
+            if (load + items > capacity)
+                load = capacity - items;
+
+            items += start.LoadShip(load);
+
+            if (loadDays > maxLoadtime)
+            {
+                sendShip = true;
+            }
+        }
 
         if (items == capacity)
         {
-            end = destinations.GetDestination(start);
-            docked = false;
-            SetVector();
+            sendShip = true;
         }
     }
 
-    private void UnloadShip()
+    private void SetShipToRoute()   //changing ship action from loading to traveling
     {
-        items -= transferSpeed;
-        if (items <= 0)
+        end = destinations.GetDestination(start);
+        docked = false;
+        SetVector();
+    }
+
+    private void UnloadShip()   //when ship is unloadin
+    {
+        int unload = transferSpeed;
+        if (items - unload <= 0)
+            unload = items;
+        
+        items -= unload;
+
+        if (items == 0)
         {
-            items = 0;
             loading = true;
+            if (transferSpeed - unload != 0)
+                LoadShip(transferSpeed - unload);
         }
     }
 
-
-    private void SetVector()
+    private void SetVector()    //setting vector to the destination planet
     {
         Vector v = end.pos - pos;
         transitVector = v.Normalize();
+        traveled.Add(pos);
     }
 
-    public void MoveShip(double speed)
+    public void MoveShip(double speed)  //linear movment of ship
     {
         if (docked)
         {
@@ -139,17 +201,21 @@ public class SpaceShip
         else
         {
             pos += new Point(speed * transitVector.X, speed * transitVector.Y);
+
             if (InFlightRange())
             {
                 angle = Math.Atan2(pos.Y - end.pos.Y, pos.X - end.pos.X) * (180 / Math.PI);
+                traveled = [];
                 docked = true;
                 start = end;
                 loading = false;
+                sendShip = false;
+                loadDays = 0;
             }
         }
     }
 
-    private bool InFlightRange()
+    private bool InFlightRange()    //checking if ship is less than 1 day from destination
     {
         Point newPos = pos + new Point(speed * transitVector.X, speed * transitVector.Y);
 

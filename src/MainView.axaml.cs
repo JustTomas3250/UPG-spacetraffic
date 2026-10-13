@@ -65,6 +65,11 @@ public partial class MainView: UserControl
 
         DrawAstroBodies(context);
 
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            DrawShipTraveled(context, s);
+        }
+
         DrawSpaceShips(context);
 
         foreach (AstroBody b in data.GetBodies())
@@ -148,6 +153,49 @@ public partial class MainView: UserControl
                 );
             }
         }
+    }
+
+    private void DrawShipTraveled(DrawingContext context, SpaceShip s)
+    {
+        if (s.GetTraveled().Count == 0) return;
+
+        var center = Bounds.Center;
+        Pen pen = new(new SolidColorBrush(Color.FromArgb(100, 255, 0, 255)), 2);
+        Pen dashed = new(new SolidColorBrush(Color.FromArgb(100, 255, 0, 255)), 2, DashStyle.Dash);
+
+        List<Point> p = s.GetTraveled();
+
+        var points = new Point[p.Count + 1];
+        for (int i = 0; i < p.Count; i++)
+        {
+            points[i] = new Point(p[i].X * scale + center.X, p[i].Y * scale + center.Y);
+        }
+        points[p.Count] = new Point(s.pos.X * scale + center.X, s.pos.Y * scale + center.Y);
+
+        var geometry = new StreamGeometry();
+        using (var gctx = geometry.Open())
+        {
+            gctx.BeginFigure(points[0], true);
+            for (int i = 1; i < points.Length; i++)
+            {
+                gctx.LineTo(points[i]);
+            }
+            gctx.EndFigure(false);
+        }
+
+        context.DrawGeometry(null, pen, geometry);
+
+        context.DrawLine(
+            dashed, 
+            new Point(
+                s.pos.X * scale + center.X, 
+                s.pos.Y * scale + center.Y
+            ),
+            new Point(
+                s.GetEnd().pos.X * scale + center.X, 
+                s.GetEnd().pos.Y * scale + center.Y
+            )
+        );
     }
 
     public void DrawAstroBodies(DrawingContext context)

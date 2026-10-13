@@ -6,8 +6,8 @@ namespace SpaceTraffic;
 
 public class Destinations
 {
-    private int[][] matrix;
-    private List<AstroBody> bodies = [];
+    private int[][] matrix;                 //matrix of all destination probabilities (row = 1 AstroBody, column = 1 other AstroBody)
+    private List<AstroBody> bodies = [];    //list of bodies in order for matrix
 
     public Destinations(int bodiesCount)
     {
@@ -18,7 +18,7 @@ public class Destinations
         }
     }
 
-    public void SetDestination(AstroBody fromAB, AstroBody toAB, int probability)
+    public void SetDestination(AstroBody fromAB, AstroBody toAB, int probability)   //setting each destination according to scenario
     {
         int from = -1;
         int to = -1;
@@ -47,7 +47,7 @@ public class Destinations
         matrix[from][to] = probability;
     }
 
-    public AstroBody GetDestination(AstroBody start)
+    public AstroBody GetDestination(AstroBody start)    //getting random destination according to probabilities
     {
         int i = bodies.IndexOf(start);
 
@@ -58,11 +58,11 @@ public class Destinations
         {
             sum += matrix[i][j];
 
-            if (r < sum)
+            if (r <= sum)
                 return bodies[j];
         }
 
-        return null!;
+        throw new Exception("Destination probability sum does not equal to 100");
     }
 
     public override string ToString()

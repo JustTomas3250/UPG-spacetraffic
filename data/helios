@@ -17,9 +17,9 @@ Deimos      moon        0.1         Eros        0.85            200             
 
 Persephone  planet      0.3         Helios      0.93            10              12              60          2           10
 
-Limos       asteroid    0.12        Helios      12              98              -3              15          5           10
+Limos       asteroid    0.12        Helios      12              98              -0.5            15          5           10
 Hypnos      asteroid    0.2         Helios      11              273             1               500         20          50
-Thyche      asteroid    0.05        Helios      4               250             9               50          10          20
+Thyche      asteroid    0.05        Helios      4               250             2               50          10          20
 
 [DESTINATIONS]
 # source    destination probability
@@ -72,7 +72,7 @@ Hypnos      Limos       10
 Hypnos      Thyche      10
 Hypnos      Polemos     5
 Hypnos      Nyx         5
-Hypnos      Oizys       5
+Hypnos      Oizys       10
 
 Thyche      Persephone  30
 Thyche      Thanatos    40
@@ -80,9 +80,9 @@ Thyche      Erebus      30
 
 [SHIPS]
 # name      speed   start       capacity    transfer_speed  strategy    max_loadtime
-Hector      0.3     Erebus      50          10              FULL        0
-Norax       0.7     Eros        20          8               FULL        0
-Patroclus   0.2     Limos       150         20              FULL        0
-Achilles    0.15    Thanatos    200         40              FULL        0
-Mesthles    0.25    Thyche      100         20              FULL        0
-Ceryx       0.1     Hypnos      300         50              FULL        0
+Hector      0.7     Erebus      50          10              MAX_LOADTIME   0
+Norax       1       Eros        20          8               MAX_LOADTIME   0
+Patroclus   0.5     Limos       150         20              MAX_LOADTIME   0
+Achilles    0.3     Thanatos    200         40              MAX_LOADTIME   0
+Mesthles    0.4     Thyche      100         20              MAX_LOADTIME   0
+Ceryx       0.25    Hypnos      300         50              MAX_LOADTIME   0
