@@ -6,21 +6,14 @@ using System.Linq;
 
 namespace SpaceTraffic;
 
-public class Data
+public class Data(string fileName)
 {
-    public string fileName;
+    public string fileName = fileName;
     private List<AstroBody> bodies = [];
-    private Destinations destinations;
+    private Destinations destinations = null!;
     private List<SpaceShip> spaceShips = [];
-    private double maxOrbitRadius;
-    private double minBodySize;
-
-    public Data(string fileName)
-    {
-        this.fileName = fileName;
-        maxOrbitRadius = 0;
-        minBodySize = double.MaxValue;
-    }
+    private double maxOrbitRadius = 0;
+    private double minBodySize = double.MaxValue;
 
     public List<AstroBody> GetBodies()
     {
@@ -49,7 +42,16 @@ public class Data
 
     public void ReadData()
     {
-        StreamReader f = new(fileName);
+        StreamReader f;
+        try
+        {
+            f = new(fileName);
+        }
+        catch (IOException e)
+        {
+            Console.WriteLine(e);
+            return;
+        }
 
         string? line;
         int curr = 0;
@@ -140,7 +142,24 @@ public class Data
 
         if (ld.Length < 3) throw new Exception("Incorrect data recieved: " + line);
 
-        destinations.SetDestination(ld[0], ld[1], int.Parse(ld[2]));
+        AstroBody from = null!;
+        AstroBody to = null!;
+
+        foreach (AstroBody b in bodies)
+        {
+            if (ld[0].Equals(b.GetName()))
+            {
+                from = b;
+            }
+            if (ld[1].Equals(b.GetName()))
+            {
+                to = b;
+            }
+        }
+
+        if (from == null || to == null) Console.WriteLine("Error on line: " + line);
+
+        destinations.SetDestination(from, to, int.Parse(ld[2]));
     }
 
     private void ReadShips(string line)
@@ -168,7 +187,7 @@ public class Data
         spaceShips.Add(
             new SpaceShip(
                 ls[0], double.Parse(ls[1], CultureInfo.InvariantCulture), body, 
-                int.Parse(ls[3]), int.Parse(ls[4]), ls[5], int.Parse(ls[6])
+                int.Parse(ls[3]), int.Parse(ls[4]), ls[5], int.Parse(ls[6]), destinations
             )
         );
     }

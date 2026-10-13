@@ -16,7 +16,7 @@ namespace SpaceTraffic;
 public partial class MainView: UserControl
 {
     private DateTime date = new(2026, 9, 21);
-    private Data data;
+    private Data data = null!;
     private double scale;
 
     private int t = 0;
@@ -55,15 +55,27 @@ public partial class MainView: UserControl
         base.Render(context);
 
         scale = Math.Min(Bounds.Width / (data.GetMaxOrbitRadius() * 2), Bounds.Height / (data.GetMaxOrbitRadius() * 2));
+        if (scale > 10000) return;
 
-        var rect = new Rect(Bounds.Size);
-        context.FillRectangle(Brushes.Black, rect);
+        context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
 
         DrawDate(context);
+
+        DrawTrajectories(context);
 
         DrawAstroBodies(context);
 
         DrawSpaceShips(context);
+
+        foreach (AstroBody b in data.GetBodies())
+        {
+            DrawInfoWindowBodies(context, b, GetBodyColor(b.GetAType()));
+        }
+
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            DrawInfoWindowShips(context, s);
+        }
     }
 
     public void Animate()
@@ -86,7 +98,11 @@ public partial class MainView: UserControl
 
         foreach (SpaceShip s in data.GetSpaceShips())
         {
-            s.AddAngle(0.05);
+            s.MoveShip(s.GetSpeed() / 1000);
+            if (t == 0)
+            {
+                s.ShipAction();
+            }
         }
 
         InvalidateVisual();
@@ -111,12 +127,34 @@ public partial class MainView: UserControl
         context.DrawText(dateText, new Point(0, 0));
     }
 
+    private void DrawTrajectories(DrawingContext context)
+    {
+        var center = Bounds.Center;
+        Pen dashed = new(new SolidColorBrush(Color.FromArgb(50, 200, 200, 200)), 2, DashStyle.Dash);
+
+        foreach (AstroBody b in data.GetBodies())
+        {
+            if (b.GetParent() != null)
+            {
+                context.DrawEllipse(
+                    null,
+                    dashed,
+                    new Rect(
+                        (b.GetParent().pos.X - b.GetWholeOrbitRadius()) * scale + center.X,
+                        (b.GetParent().pos.Y - b.GetWholeOrbitRadius()) * scale + center.Y,
+                        b.GetWholeOrbitRadius() * 2 * scale,
+                        b.GetWholeOrbitRadius() * 2 * scale
+                    )
+                );
+            }
+        }
+    }
+
     public void DrawAstroBodies(DrawingContext context)
     {
         if (data.GetBodies() == null) return;
 
         var center = Bounds.Center;
-        Pen dashed = new(new SolidColorBrush(Color.FromArgb(50, 200, 200, 200)), 2, DashStyle.Dash);
 
         foreach (AstroBody b in data.GetBodies())
         {
@@ -131,8 +169,8 @@ public partial class MainView: UserControl
                 double a = b.GetAngle() / 180.0 * Math.PI;
 
                 b.SetPosition(
-                    b.GetParent().x + b.GetWholeOrbitRadius() * Math.Cos(a),
-                    b.GetParent().y + b.GetWholeOrbitRadius() * Math.Sin(a)
+                    b.GetParent().pos.X + b.GetWholeOrbitRadius() * Math.Cos(a),
+                    b.GetParent().pos.Y + b.GetWholeOrbitRadius() * Math.Sin(a)
                 );
             }
 
@@ -141,32 +179,50 @@ public partial class MainView: UserControl
             if (size < 1)
                 size = 1;
 
-            if (b.GetParent() != null)
-            {
-                context.DrawEllipse(
-                    null,
-                    dashed,
-                    new Rect(
-                        (b.GetParent().x - b.GetWholeOrbitRadius()) * scale + center.X,
-                        (b.GetParent().y - b.GetWholeOrbitRadius()) * scale + center.Y,
-                        b.GetWholeOrbitRadius() * 2 * scale,
-                        b.GetWholeOrbitRadius() * 2 * scale
-                    )
-                );
-            }
-
             context.DrawEllipse(
                 brush, 
                 null, 
                 new Rect(
-                    b.x * scale + center.X - size, 
-                    b.y * scale + center.Y - size,
+                    b.pos.X * scale + center.X - size, 
+                    b.pos.Y * scale + center.Y - size,
                     size * 2, 
                     size * 2
                 )
             );
+        }
+    }
 
-            DrawInfoWindowBodies(context, b, brush);
+    public void DrawSpaceShips(DrawingContext context)
+    {
+        if (data.GetSpaceShips() == null) return;
+
+        double shipSize = data.GetMinBodySize() / 1.5;
+
+        var center = Bounds.Center;
+
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            if (s.docked)
+            {
+                double a = s.GetAngle() / 180.0 * Math.PI;
+                double orbitRadius = s.GetStart().GetSize() * 1.5;
+
+                s.SetPosition(
+                    s.GetStart().pos.X + orbitRadius * Math.Cos(a),
+                    s.GetStart().pos.Y + orbitRadius * Math.Sin(a)
+                );
+            }
+
+            context.DrawEllipse(
+                Brushes.Magenta, 
+                null, 
+                new Rect(
+                    (s.pos.X - shipSize) * scale + center.X,
+                    (s.pos.Y - shipSize) * scale + center.Y,
+                    shipSize * scale * 2,
+                    shipSize * scale * 2
+                )
+            );
         }
     }
 
@@ -186,10 +242,10 @@ public partial class MainView: UserControl
 
         double maxWidth;
 
-        double nameWidth = scale * b.GetSize();
+        double nameWidth = scale * 0.5;
         if (nameWidth < 7) nameWidth = 7;
 
-        Point windowLD = new((b.x + b.GetSize() + 1) * scale + center.X, (b.y - b.GetSize() - 1) * scale + center.Y);
+        Point windowLD = new((b.pos.X + b.GetSize()) * scale + center.X, (b.pos.Y - b.GetSize()) * scale + center.Y);
 
         var name = PrepareName(b.GetName(), nameWidth, brush);
         maxWidth = name.Width;
@@ -218,7 +274,7 @@ public partial class MainView: UserControl
         double bodyEdge = Math.Sqrt(2) / 2 * b.GetSize() * scale;
         DrawInfoWindowOutline(
             context, 
-            new Point(b.x * scale + bodyEdge + center.X, b.y * scale - bodyEdge + center.Y),
+            new Point(b.pos.X * scale + bodyEdge + center.X, b.pos.Y * scale - bodyEdge + center.Y),
             windowLD,
             new Point(windowLD.X, height),
             new Point(windowLD.X + maxWidth, windowLD.Y)
@@ -231,10 +287,10 @@ public partial class MainView: UserControl
 
         double maxWidth;
 
-        double nameWidth = scale * data.GetMinBodySize();
+        double nameWidth = scale * 0.5;
         if (nameWidth < 7) nameWidth = 7;
 
-        Point windowLD = new((s.x + data.GetMinBodySize() + 1) * scale + center.X, (s.y - data.GetMinBodySize() - 1) * scale + center.Y);
+        Point windowLD = new((s.pos.X + 0.5) * scale + center.X, (s.pos.Y - 0.5) * scale + center.Y);
 
         var name = PrepareName(s.GetName(), nameWidth, Brushes.Magenta);
         maxWidth = name.Width;
@@ -270,15 +326,18 @@ public partial class MainView: UserControl
 
         context.DrawText(dockedStr, new Point(windowLD.X, height + name.Height));
 
-        if (s.loading)
-            Shapes.DrawArrowUp(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
-        else Shapes.DrawArrowDown(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
+        if (s.docked)
+        {
+            if (s.loading)
+                Shapes.DrawArrowUp(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
+            else Shapes.DrawArrowDown(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Red);
+        }
 
         context.DrawText(name, new Point(windowLD.X + (maxWidth - name.Width) / 2, height));
 
         DrawInfoWindowOutline(
             context, 
-            new Point(s.x * scale + center.X, s.y * scale + center.Y),
+            new Point(s.pos.X * scale + center.X, s.pos.Y * scale + center.Y),
             windowLD,
             new Point(windowLD.X, height),
             new Point(windowLD.X + maxWidth, windowLD.Y)
@@ -375,41 +434,5 @@ public partial class MainView: UserControl
         );
 
         return height;
-    }
-
-    public void DrawSpaceShips(DrawingContext context)
-    {
-        if (data.GetSpaceShips() == null) return;
-
-        double shipSize = data.GetMinBodySize() / 1.5;
-
-        var center = Bounds.Center;
-
-        foreach (SpaceShip s in data.GetSpaceShips())
-        {
-            if (s.docked)
-            {
-                double a = s.GetAngle() / 180.0 * Math.PI;
-                double orbitRadius = s.GetStart().GetSize() * 2;
-
-                s.SetPosition(
-                    s.GetStart().x + orbitRadius * Math.Cos(a),
-                    s.GetStart().y + orbitRadius * Math.Sin(a)
-                );
-            }
-
-            context.DrawEllipse(
-                Brushes.Magenta, 
-                null, 
-                new Rect(
-                    (s.x - shipSize) * scale + center.X,
-                    (s.y - shipSize) * scale + center.Y,
-                    shipSize * scale * 2,
-                    shipSize * scale * 2
-                )
-            );
-
-            DrawInfoWindowShips(context, s);
-        }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using Avalonia.Media;
+using Avalonia;
 
 namespace SpaceTraffic;
 
@@ -16,7 +17,7 @@ public class AstroBody
     private int prodMin;
     private int prodMax;
     private int warehouseMax;
-    public double x, y;
+    public Point pos;
     private double distanceFromCenter;
 
     public AstroBody(
@@ -33,6 +34,7 @@ public class AstroBody
         this.warehouse = warehouse;
         this.prodMin = prodMin;
         this.prodMax = prodMax;
+        parent = null!;
 
         warehouseMax = warehouse * new Random().Next(1, 10);
     }
@@ -108,8 +110,7 @@ public class AstroBody
 
     public void SetPosition(double x, double y)
     {
-        this.x = x;
-        this.y = y;
+        pos = new Point(x, y);
     }
 
     public void SetDistanceFromCenter(double distanceFromCenter)
@@ -129,6 +130,18 @@ public class AstroBody
         warehouse += r.Next(prodMin, prodMax);
         if (warehouse > warehouseMax)
             warehouse = warehouseMax;
+    }
+
+    public int LoadShip(int n)
+    {
+        if (warehouse > n) {
+            warehouse -= n;
+            return n;
+        }
+
+        n = warehouse;
+        warehouse = 0;
+        return n;
     }
 
     public override string ToString()

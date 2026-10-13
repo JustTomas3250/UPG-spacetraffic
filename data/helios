@@ -1,0 +1,88 @@
+
+[BODIES]
+# name      type        size        parent      orbit_radius    initial_angle   angular_speed   warehouse   prod_min    prod_max
+Helios      star        2.5         -           0               0               0               0           0           0
+
+Kratos      planet      1.5         Helios      6               80              0.5             0           0           0
+Oizys       moon        0.2         Kratos      0.5             20              3               50          1           5
+Erebus      moon        0.35        Kratos      0.9             150             -1.2            80          1           8
+Nyx         asteroid    0.08        Erebus      0.13            350             21              5           1           2
+Polemos     moon        0.13        Kratos      1.3             280             2.5             20          1           2
+
+Thanatos    planet      1.2         Helios      3.2             190             -1.5            350         10          25
+Keres       moon        0.26        Thanatos    0.43            12              9               50          5           15
+
+Eros        planet      0.95        Helios      2               300             2.9             100         10          15
+Deimos      moon        0.1         Eros        0.85            200             -25             20          1           2
+
+Persephone  planet      0.3         Helios      0.93            10              12              60          2           10
+
+Limos       asteroid    0.12        Helios      12              98              -3              15          5           10
+Hypnos      asteroid    0.2         Helios      11              273             1               500         20          50
+Thyche      asteroid    0.05        Helios      4               250             9               50          10          20
+
+[DESTINATIONS]
+# source    destination probability
+Oizys       Erebus      40
+Oizys       Nyx         10
+Oizys       Polemos     20
+Oizys       Thanatos    30
+
+Erebus      Oizys       20
+Erebus      Nyx         5
+Erebus      Polemos     5
+Erebus      Thanatos    20
+Erebus      Hypnos      40
+Erebus      Eros        10
+
+Nyx         Erebus      50
+Nyx         Oizys       30
+Nyx         Polemos     20
+
+Polemos     Oizys       30
+Polemos     Erebus      60
+Polemos     Nyx         10
+
+Thanatos    Keres       25
+Thanatos    Erebus      15
+Thanatos    Eros        10
+Thanatos    Persephone  5
+Thanatos    Limos       5
+Thanatos    Hypnos      30
+Thanatos    Thyche      10
+
+Keres       Thanatos    100
+
+Eros        Deimos      50
+Eros        Thanatos    30
+Eros        Hypnos      20
+
+Deimos      Eros        70
+Deimos      Erebus      30
+
+Persephone  Thyche      100
+
+Limos       Thanatos    100
+
+Hypnos      Erebus      20
+Hypnos      Thanatos    30
+Hypnos      Eros        5
+Hypnos      Persephone  5
+Hypnos      Limos       10
+Hypnos      Thyche      10
+Hypnos      Polemos     5
+Hypnos      Nyx         5
+Hypnos      Oizys       5
+
+Thyche      Persephone  30
+Thyche      Thanatos    40
+Thyche      Erebus      30
+
+[SHIPS]
+# name      speed   start       capacity    transfer_speed  strategy    max_loadtime
+Hector      0.3     Erebus      50          10              FULL        0
+Norax       0.7     Eros        20          8               FULL        0
+Patroclus   0.2     Limos       150         20              FULL        0
+Achilles    0.15    Thanatos    200         40              FULL        0
+Mesthles    0.25    Thyche      100         20              FULL        0
+Ceryx       0.1     Hypnos      300         50              FULL        0
