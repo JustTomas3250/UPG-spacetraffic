@@ -35,4 +35,4 @@ Mars           Earth          100
 
 [SHIPS]
 # name       speed    start       capacity   transfer_speed  strategy       max_loadtime
-Falcon       0.150    Earth       20         10              FULL           0
+Falcon       0.4    Earth       20         10              FULL           0

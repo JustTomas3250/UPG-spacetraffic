@@ -36,7 +36,7 @@ public class AstroBody
         this.prodMax = prodMax;
         parent = null!;
 
-        warehouseMax = warehouse * new Random().Next(1, 10);
+        warehouseMax = warehouse * new Random().Next(10, 100);
     }
 
     //Getters
@@ -146,6 +146,20 @@ public class AstroBody
         n = warehouse;
         warehouse = 0;
         return n;
+    }
+
+    public Point GetPositionAfterTime(double reachTime)
+    {
+        if (parent == null) return pos;
+
+        Point parentPos = parent.GetPositionAfterTime(reachTime);
+
+        double a = (angle + angularSpeed * reachTime) / 180.0 * Math.PI;
+
+        return new Point(
+            parentPos.X + (orbitRadius + size + parent.GetSize()) * Math.Cos(a),
+            parentPos.Y + (orbitRadius + size + parent.GetSize()) * Math.Sin(a)
+        );
     }
 
     public override string ToString()

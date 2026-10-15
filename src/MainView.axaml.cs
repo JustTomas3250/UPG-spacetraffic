@@ -18,6 +18,7 @@ public partial class MainView: UserControl
     private DateTime date = new(2026, 9, 21);
     private Data data = null!;
     private double scale;
+    private double textSize;
 
     private int t = 0;
 
@@ -55,7 +56,10 @@ public partial class MainView: UserControl
         base.Render(context);
 
         scale = Math.Min(Bounds.Width / (data.GetMaxOrbitRadius() * 2), Bounds.Height / (data.GetMaxOrbitRadius() * 2));
-        if (scale > 10000) return;
+
+        textSize = Math.Min(Bounds.Width, Bounds.Height) / 50;
+        if (textSize < 8) textSize = 8;
+        if (textSize > 10000) return;
 
         context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
 
@@ -65,16 +69,11 @@ public partial class MainView: UserControl
 
         DrawAstroBodies(context);
 
-        foreach (SpaceShip s in data.GetSpaceShips())
-        {
-            DrawShipTraveled(context, s);
-        }
-
         DrawSpaceShips(context);
 
         foreach (AstroBody b in data.GetBodies())
         {
-            DrawInfoWindowBodies(context, b, GetBodyColor(b.GetAType()));
+            DrawInfoWindowBodies(context, b);
         }
 
         foreach (SpaceShip s in data.GetSpaceShips())
@@ -125,7 +124,7 @@ public partial class MainView: UserControl
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             Typeface.Default,
-            scale,
+            textSize * 2,
             Brushes.White
         );
 
@@ -155,49 +154,6 @@ public partial class MainView: UserControl
         }
     }
 
-    private void DrawShipTraveled(DrawingContext context, SpaceShip s)
-    {
-        if (s.GetTraveled().Count == 0) return;
-
-        var center = Bounds.Center;
-        Pen pen = new(new SolidColorBrush(Color.FromArgb(100, 255, 0, 255)), 2);
-        Pen dashed = new(new SolidColorBrush(Color.FromArgb(100, 255, 0, 255)), 2, DashStyle.Dash);
-
-        List<Point> p = s.GetTraveled();
-
-        var points = new Point[p.Count + 1];
-        for (int i = 0; i < p.Count; i++)
-        {
-            points[i] = new Point(p[i].X * scale + center.X, p[i].Y * scale + center.Y);
-        }
-        points[p.Count] = new Point(s.pos.X * scale + center.X, s.pos.Y * scale + center.Y);
-
-        var geometry = new StreamGeometry();
-        using (var gctx = geometry.Open())
-        {
-            gctx.BeginFigure(points[0], true);
-            for (int i = 1; i < points.Length; i++)
-            {
-                gctx.LineTo(points[i]);
-            }
-            gctx.EndFigure(false);
-        }
-
-        context.DrawGeometry(null, pen, geometry);
-
-        context.DrawLine(
-            dashed, 
-            new Point(
-                s.pos.X * scale + center.X, 
-                s.pos.Y * scale + center.Y
-            ),
-            new Point(
-                s.GetEnd().pos.X * scale + center.X, 
-                s.GetEnd().pos.Y * scale + center.Y
-            )
-        );
-    }
-
     public void DrawAstroBodies(DrawingContext context)
     {
         if (data.GetBodies() == null) return;
@@ -206,8 +162,6 @@ public partial class MainView: UserControl
 
         foreach (AstroBody b in data.GetBodies())
         {
-            var brush = GetBodyColor(b.GetAType());
-
             if (b.GetParent() == null)
             {
                 b.SetPosition(0, 0);
@@ -221,6 +175,8 @@ public partial class MainView: UserControl
                     b.GetParent().pos.Y + b.GetWholeOrbitRadius() * Math.Sin(a)
                 );
             }
+
+            var brush = GetBodyColor(b);
 
             double size = scale * b.GetSize();
 
@@ -244,7 +200,7 @@ public partial class MainView: UserControl
     {
         if (data.GetSpaceShips() == null) return;
 
-        double shipSize = data.GetMinBodySize() / 1.5;
+        double shipSize = scale / 5;
 
         var center = Bounds.Center;
 
@@ -253,7 +209,7 @@ public partial class MainView: UserControl
             if (s.docked)
             {
                 double a = s.GetAngle() / 180.0 * Math.PI;
-                double orbitRadius = s.GetStart().GetSize() * 1.5;
+                double orbitRadius = s.GetOrbitRadius();
 
                 s.SetPosition(
                     s.GetStart().pos.X + orbitRadius * Math.Cos(a),
@@ -261,48 +217,52 @@ public partial class MainView: UserControl
                 );
             }
 
-            context.DrawEllipse(
-                Brushes.Magenta, 
-                null, 
-                new Rect(
-                    (s.pos.X - shipSize) * scale + center.X,
-                    (s.pos.Y - shipSize) * scale + center.Y,
-                    shipSize * scale * 2,
-                    shipSize * scale * 2
-                )
-            );
+            Shapes.DrawShip1(context, shipSize, s.pos * scale + center, Brushes.White, s.GetDirection());
         }
     }
 
-    private IBrush GetBodyColor(string type)
+    private IBrush GetBodyColor(AstroBody b)
     {
-        if (type.Equals("star")) return Brushes.Yellow;
-        if (type.Equals("planet")) return Brushes.Blue;
-        if (type.Equals("moon")) return Brushes.Gray;
-        if (type.Equals("asteroid")) return Brushes.Green;
+        if (b.GetAType().Equals("star")) {
+            return new RadialGradientBrush()
+            {
+                Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
+                RadiusX = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
+                RadiusY = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
+                GradientStops =
+                [
+                    new GradientStop(Colors.White, 0),
+                    new GradientStop(Colors.Yellow, 1)
+                ]
+            };
+        }
+        if (b.GetAType().Equals("planet")) return Brushes.Blue;
+        if (b.GetAType().Equals("moon")) return Brushes.Gray;
+        if (b.GetAType().Equals("asteroid")) return Brushes.Green;
 
         return Brushes.Black;
     }
 
-    private void DrawInfoWindowBodies(DrawingContext context, AstroBody b, IBrush brush)
+    private void DrawInfoWindowBodies(DrawingContext context, AstroBody b)
     {
         var center = Bounds.Center;
 
         double maxWidth;
+        double margin = textSize / 5;
 
-        double nameWidth = scale * 0.5;
-        if (nameWidth < 7) nameWidth = 7;
-
-        Point windowLD = new((b.pos.X + b.GetSize()) * scale + center.X, (b.pos.Y - b.GetSize()) * scale + center.Y);
-
-        var name = PrepareName(b.GetName(), nameWidth, brush);
+        var name = PrepareName(b.GetName(), textSize, Brushes.White);
         maxWidth = name.Width;
 
-        var whStr = PrepareWhStr(b.GetWarehouseStr(), nameWidth * 0.75);
+        var whStr = PrepareWhStr(b.GetWarehouseStr(), textSize * 0.75);
 
         if (whStr.Width > maxWidth) maxWidth = whStr.Width;
 
-        double height = name.Height + whStr.Height + (!b.WithoutProducts() ? maxWidth / 4 : 0);
+        double height = name.Height + whStr.Height;
+
+        double barwidth = height / 5;
+
+        double pointLenght = b.GetSize() / Math.Sqrt(2) + 0.5;
+        Point windowLD = new((b.pos.X - pointLenght) * scale + center.X - maxWidth - barwidth, (b.pos.Y - pointLenght) * scale + center.Y);
 
         windowLD = TestWindowBounds(
                         windowLD, 
@@ -310,23 +270,29 @@ public partial class MainView: UserControl
                         height
                     );
 
-        height = windowLD.Y - height;
-
         if (!b.WithoutProducts())
-            DrawWhBar(context, maxWidth, windowLD, b.GetWarehouseFraction());
-
-        context.DrawText(whStr, new Point(windowLD.X + (maxWidth - whStr.Width) / 2, height + name.Height));
-
-        context.DrawText(name, new Point(windowLD.X + (maxWidth - name.Width) / 2, height));
+            DrawWhBar(
+                context,
+                new Point(windowLD.X + maxWidth + margin * 2, windowLD.Y - height),
+                new Point(windowLD.X + maxWidth + barwidth + margin * 2, windowLD.Y),
+                b.GetWarehouseFraction()
+            );
 
         double bodyEdge = Math.Sqrt(2) / 2 * b.GetSize() * scale;
+
+        double barWidthForOutline = !b.WithoutProducts() ? barwidth : 0;
         DrawInfoWindowOutline(
             context, 
-            new Point(b.pos.X * scale + bodyEdge + center.X, b.pos.Y * scale - bodyEdge + center.Y),
-            windowLD,
-            new Point(windowLD.X, height),
-            new Point(windowLD.X + maxWidth, windowLD.Y)
+            new Point(b.pos.X * scale - bodyEdge + center.X, b.pos.Y * scale - bodyEdge + center.Y),
+            new Point(windowLD.X + maxWidth + barwidth, windowLD.Y),
+            new Point(windowLD.X, windowLD.Y - height),
+            new Point(windowLD.X + maxWidth + barWidthForOutline + margin * 2, windowLD.Y),
+            barWidthForOutline
         );
+
+        context.DrawText(whStr, new Point(windowLD.X + margin, windowLD.Y - whStr.Height));
+
+        context.DrawText(name, new Point(windowLD.X + margin, windowLD.Y - height));
     }
 
     private void DrawInfoWindowShips(DrawingContext context, SpaceShip s)
@@ -334,16 +300,14 @@ public partial class MainView: UserControl
         var center = Bounds.Center;
 
         double maxWidth;
-
-        double nameWidth = scale * 0.5;
-        if (nameWidth < 7) nameWidth = 7;
+        double margin = textSize / 5;
 
         Point windowLD = new((s.pos.X + 0.5) * scale + center.X, (s.pos.Y - 0.5) * scale + center.Y);
 
-        var name = PrepareName(s.GetName(), nameWidth, Brushes.Magenta);
+        var name = PrepareName(s.GetName(), textSize, Brushes.White);
         maxWidth = name.Width;
 
-        var whStr = PrepareWhStr(s.GetItemsStr(), nameWidth * 0.75);
+        var whStr = PrepareWhStr(s.GetItemsStr(), textSize * 0.75);
 
         if (whStr.Width > maxWidth) maxWidth = whStr.Width;
 
@@ -352,13 +316,16 @@ public partial class MainView: UserControl
                                 CultureInfo.CurrentCulture,
                                 FlowDirection.LeftToRight,
                                 Typeface.Default,
-                                nameWidth * 0.75,
+                                textSize * 0.75,
                                 Brushes.White
                             );
 
-        if (dockedStr.Width + dockedStr.Height > maxWidth) maxWidth = dockedStr.Width + dockedStr.Height;
-
-        double height = name.Height + whStr.Height + maxWidth / 4 + dockedStr.Height;
+        if (s.docked && dockedStr.Width + dockedStr.Height > maxWidth)
+            maxWidth = dockedStr.Width + dockedStr.Height;
+        else if (dockedStr.Width > maxWidth)
+            maxWidth = dockedStr.Width;
+        
+        double height = name.Height + whStr.Height + dockedStr.Height;
 
         windowLD = TestWindowBounds(
                         windowLD, 
@@ -366,30 +333,37 @@ public partial class MainView: UserControl
                         height
                     );
 
-        height = windowLD.Y - height;
+        double barwidth = height / 5;
 
-        DrawWhBar(context, maxWidth, windowLD, s.GetCapacityFraction());
-
-        context.DrawText(whStr, new Point(windowLD.X + (maxWidth - whStr.Width) / 2, height + name.Height + dockedStr.Height));
-
-        context.DrawText(dockedStr, new Point(windowLD.X, height + name.Height));
-
-        if (s.docked)
-        {
-            if (s.loading)
-                Shapes.DrawArrowUp(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Green);
-            else Shapes.DrawArrowDown(context, dockedStr.Height, new Point(windowLD.X + maxWidth - dockedStr.Height, height + name.Height), Brushes.Red);
-        }
-
-        context.DrawText(name, new Point(windowLD.X + (maxWidth - name.Width) / 2, height));
+        DrawWhBar(
+            context,
+            new Point(windowLD.X + maxWidth + margin * 2, windowLD.Y - height),
+            new Point(windowLD.X + maxWidth + barwidth + margin * 2, windowLD.Y),
+            s.GetCapacityFraction()
+        );
 
         DrawInfoWindowOutline(
             context, 
             new Point(s.pos.X * scale + center.X, s.pos.Y * scale + center.Y),
             windowLD,
-            new Point(windowLD.X, height),
-            new Point(windowLD.X + maxWidth, windowLD.Y)
+            new Point(windowLD.X, windowLD.Y - height),
+            new Point(windowLD.X + maxWidth + barwidth + margin * 2, windowLD.Y),
+            barwidth
         );
+
+        context.DrawText(whStr, new Point(windowLD.X + margin, windowLD.Y - whStr.Height));
+
+        context.DrawText(dockedStr, new Point(windowLD.X + margin, windowLD.Y - whStr.Height - dockedStr.Height));
+
+        if (s.docked)
+        {
+            Point arrPos = new(windowLD.X + dockedStr.Width + margin, windowLD.Y - whStr.Height - dockedStr.Height);
+            if (s.loading)
+                Shapes.DrawArrowUp(context, dockedStr.Height, arrPos, Brushes.Green);
+            else Shapes.DrawArrowDown(context, dockedStr.Height, arrPos, Brushes.Red);
+        }
+        
+        context.DrawText(name, new Point(windowLD.X + margin, windowLD.Y - height));
     }
 
     private Point TestWindowBounds(Point wLD, double w, double h)
@@ -410,13 +384,21 @@ public partial class MainView: UserControl
         return new Point(rx, ry);
     }
 
-    private void DrawInfoWindowOutline(DrawingContext context, Point lineFrom, Point lineTo, Point windowFrom, Point windowTo)
+    private void DrawInfoWindowOutline(DrawingContext context, Point lineFrom, Point lineTo, Point windowFrom, Point windowTo, double barwidth)
     {
-        Pen dashed = new(new SolidColorBrush(Color.FromArgb(200, 200, 200, 200)), 1, DashStyle.Dash);
+        Pen dashed = new(Brushes.White, 1, DashStyle.Dash);
+        Pen pen = new(Brushes.White, 2);
         IBrush rectBrush = new SolidColorBrush(Color.FromArgb(69, 69, 69, 200));
 
         context.DrawLine(dashed, lineFrom, lineTo);
-        context.DrawRectangle(rectBrush, dashed, new Rect(windowFrom, windowTo));
+
+        double rad = textSize / 5;
+
+        context.FillRectangle(rectBrush, new Rect(windowFrom, new Point(windowTo.X - barwidth, windowTo.Y)));
+
+        var rect = new RectangleGeometry(new Rect(windowFrom, windowTo), rad, rad);
+
+        context.DrawGeometry(null, pen, rect);
     }
 
     private FormattedText PrepareName(string name, double width, IBrush brush)
@@ -443,44 +425,36 @@ public partial class MainView: UserControl
         );
     }
 
-    private double DrawWhBar(DrawingContext context, double width, Point windowLD, double fraction)
+    private void DrawWhBar(DrawingContext context, Point barFrom, Point barTo, double fraction)
     {
-        double height = width / 4;
-        double outline = height / 8;
+        Pen pen = new(Brushes.White, 2);
 
-        Point rectStart = new(windowLD.X, windowLD.Y - height);
-        Point rectEnd = new(windowLD.X + width, windowLD.Y);
-
-        context.DrawRectangle(
-            Brushes.Black, 
-            new Pen(Brushes.White, outline), 
-            new Rect(
-                rectStart,
-                rectEnd
-            )
+        Point barInsideFrom = new(
+            barFrom.X,
+            barTo.Y - (barTo.Y - barFrom.Y) * fraction
         );
 
-        Point insideStart = new(rectStart.X + outline, rectStart.Y + outline);
-        Point insideEnd = new(
-            insideStart.X + (rectEnd.X - insideStart.X - outline) * fraction,
-            rectEnd.Y - outline
+        var rect = new RectangleGeometry(new Rect(barInsideFrom, barTo));
+
+        var barBrush = new LinearGradientBrush()
+        {
+            StartPoint = new RelativePoint(0, barTo.Y, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(0, barFrom.Y, RelativeUnit.Absolute),
+            GradientStops =
+            [
+                new GradientStop(Colors.Green, 0),
+                new GradientStop(Colors.Green, 0.4),
+                new GradientStop(Colors.Yellow, 0.7),
+                new GradientStop(Colors.Red, 1)
+            ]
+        };
+
+        context.DrawGeometry(barBrush, null, rect);
+
+        context.DrawLine(
+            pen,
+            barFrom,
+            new Point(barFrom.X, barTo.Y)
         );
-
-        IBrush color = Brushes.Red;
-        if (fraction < 0.5)
-            color = Brushes.Green;
-        else if (fraction < 0.75)
-            color = Brushes.Yellow;
-
-        context.DrawRectangle(
-            color,
-            null,
-            new Rect(
-                insideStart,
-                insideEnd
-            )
-        );
-
-        return height;
     }
 }

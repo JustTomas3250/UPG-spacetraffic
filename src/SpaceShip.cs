@@ -26,6 +26,9 @@ public class SpaceShip
     private List<Point> traveled;       //list of traveled points when ship is on track (for visualization of track)
     private bool sendShip;              //if ship stops loading, it change this bool to true
     private int loadDays;               //number of days ship is loading (for MAX_LOADTIME mode)
+    private int countDaysTraveled;
+    private double routeDays;
+    private double orbitRadius;
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -46,6 +49,9 @@ public class SpaceShip
         traveled = [];
         sendShip = false;
         loadDays = 0;
+        countDaysTraveled = 0;
+        routeDays = 0;
+        orbitRadius = start.GetSize() * 1.5;
     }
 
     //GETTERS
@@ -63,6 +69,11 @@ public class SpaceShip
     public double GetAngle()
     {
         return angle;
+    }
+
+    public double GetOrbitRadius()
+    {
+        return orbitRadius;
     }
 
     public AstroBody GetStart()
@@ -95,7 +106,19 @@ public class SpaceShip
     public string GetDocedString()  //for ship infoWindow
     {
         if (docked) return "Docked";
-        return "Transit";
+
+        if (end == null) return "error";
+
+        return "to: " + end.GetName();
+    }
+
+    public double GetDirection()
+    {
+        if (!docked) {
+            return Math.Atan2(transitVector.Y, transitVector.X) * (180.0 / Math.PI) - 90;
+        }
+
+        return angle;
     }
 
     public void SetPosition(double x, double y) //setting whole position
@@ -112,7 +135,12 @@ public class SpaceShip
             return;
         }
 
-        SetVector();
+        traveled.Add(pos);
+        countDaysTraveled++;
+        if (routeDays - countDaysTraveled < 1)
+        {
+            DockShip();
+        }
     }
 
     private void LoadShip(int load) //when the ship is loading
@@ -162,11 +190,77 @@ public class SpaceShip
         }
     }
 
+    private void DockShip()
+    {
+        orbitRadius = Point.Distance(pos, end.pos);
+        angle = Math.Atan2(pos.Y - end.pos.Y, pos.X - end.pos.X) * (180 / Math.PI);
+        traveled = [];
+        docked = true;
+        start = end;
+        loading = false;
+        sendShip = false;
+        loadDays = 0;
+        countDaysTraveled = 0;
+    }
+
     private void SetShipToRoute()   //changing ship action from loading to traveling
     {
         end = destinations.GetDestination(start);
         docked = false;
-        SetVector();
+
+        Point posAfterTime = GetEndPosAfterTime(0);
+        double reachTime = Point.Distance(pos, posAfterTime) / speed;
+
+        int c = 0;
+        int nc = 0;
+        
+        do
+        {
+            c++;
+            double newReachTime = Point.Distance(pos, posAfterTime) / speed;
+            double f;
+            if (reachTime > newReachTime)
+            {
+                f = newReachTime / reachTime;
+                reachTime = newReachTime * f + reachTime * (1 - f);
+            }
+            else
+            {
+                f = reachTime / newReachTime;
+                reachTime = newReachTime * (1 - f) + reachTime * f;
+            }
+
+            if (c > 1000)
+            {
+                reachTime *= new Random().NextDouble() + 0.5;
+                c = 0;
+                nc++;
+            }
+
+            posAfterTime = GetEndPosAfterTime(reachTime);
+            
+        } while(Math.Abs(Point.Distance(pos, posAfterTime) / speed - reachTime) > 0.1);
+
+        routeDays = reachTime;
+
+        if (nc > 0)
+            Console.WriteLine(c + nc * 1000);
+
+        Vector v = posAfterTime - pos;
+        transitVector = v.Normalize();
+
+        if (routeDays < 1)
+            DockShip();
+    }
+
+    private Point GetEndPosAfterTime(double reachTime)
+    {
+        Point newPos = end.GetPositionAfterTime(reachTime);
+
+        Vector v = pos - newPos;
+        v = v.Normalize();
+
+        return newPos + (v * end.GetSize());
     }
 
     private void UnloadShip()   //when ship is unloadin
@@ -185,45 +279,16 @@ public class SpaceShip
         }
     }
 
-    private void SetVector()    //setting vector to the destination planet
-    {
-        Vector v = end.pos - pos;
-        transitVector = v.Normalize();
-        traveled.Add(pos);
-    }
-
     public void MoveShip(double speed)  //linear movment of ship
     {
         if (docked)
         {
-            angle = (angle + (speed * 50)) % 360;
+            angle = (angle + (speed * 25)) % 360;
         }
         else
         {
             pos += new Point(speed * transitVector.X, speed * transitVector.Y);
-
-            if (InFlightRange())
-            {
-                angle = Math.Atan2(pos.Y - end.pos.Y, pos.X - end.pos.X) * (180 / Math.PI);
-                traveled = [];
-                docked = true;
-                start = end;
-                loading = false;
-                sendShip = false;
-                loadDays = 0;
-            }
         }
-    }
-
-    private bool InFlightRange()    //checking if ship is less than 1 day from destination
-    {
-        Point newPos = pos + new Point(speed * transitVector.X, speed * transitVector.Y);
-
-        return 
-            newPos.X > end.pos.X - end.GetSize() && 
-            newPos.Y > end.pos.Y - end.GetSize() &&
-            newPos.X < end.pos.X + end.GetSize() && 
-            newPos.Y < end.pos.Y + end.GetSize();
     }
 
     public override string ToString()
