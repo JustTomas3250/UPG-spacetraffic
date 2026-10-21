@@ -5,7 +5,7 @@
         xmlns:local="clr-namespace:SpaceTraffic;assembly=SpaceTraffic"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
         x:Class="SpaceTraffic.MainWindow"
-        Title="&lt;Osobni cislo &gt;  - Semestrální práce KIV/UPG 2026/2027">
+        Title="A25B0376P - Semestrální práce KIV/UPG 2026/2027">
   <Grid>
     <local:MainView x:Name="MainViewControl"/>
   </Grid>

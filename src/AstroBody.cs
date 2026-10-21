@@ -6,19 +6,20 @@ namespace SpaceTraffic;
 
 public class AstroBody
 {
-    private string name;                //body name
-    private string type;                //body type (star, planet, moon, asteroid)
-    private double size;                //body size
-    private AstroBody parent;           //body parent (that orbits around)
-    private double orbitRadius;         //distance from parent
-    private double angle;               //angle body is from parent
-    private double angularSpeed;        //speed of orbiting around parent
-    private int warehouse;              //number of items in warehouse
-    private int prodMin;                //minimum of items generated in 1 day
-    private int prodMax;                //maximum of items generated in 1 day
-    private int warehouseMax;           //maximum items in warehouse (random 1x - 10x of initial number of items)
-    public Point pos;                   //body position
-    private double distanceFromCenter;  //absolute distance from center (including parent orbital_radius etc.)
+    private readonly string name;   //jméno tělesa            
+    private readonly string type;   //typ tělesa (star, planet, asteroid, moon)
+    private readonly double size;   //velikost tělesa           
+    private AstroBody parent;   //rodič, kolem kterého těleso obíhá
+    private readonly double orbitRadius;    //poloměr orbity od rodiče
+    private double angle;   //úhel, který svírá při orbitování
+    private readonly double angularSpeed;   //rychlost pohybu
+    private int warehouse;  //počet naskladněných jednotek
+    private readonly int prodMin;   //minimální produkce za 1 simulační den
+    private readonly int prodMax;   //maximální produkce za 1 simulační den 
+    private readonly int warehouseMax;  //maximum naskladněných jednotek
+    public Point pos;   //pozice tělesa
+    private double distanceFromCenter;  //vzdálenost tělesa od středu (pro přepočtení velikosti objeků, aby se vešly do okna aplikace)
+    private readonly Color color;   //barva tělesa
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
@@ -37,9 +38,11 @@ public class AstroBody
         parent = null!;
 
         warehouseMax = warehouse * new Random().Next(10, 100);
+
+        byte[] colVals = GetUniqueColorValue();
+        color = Color.FromRgb(colVals[0], colVals[1], colVals[2]);
     }
 
-    //Getters
     public string GetName()
     {
         return name;
@@ -60,11 +63,7 @@ public class AstroBody
         return parent;
     }
 
-    public double GetOrbitRadius()
-    {
-        return orbitRadius;
-    }
-
+    //aby se tělesa nepřekrývala, orbita počítá i s velikostí rodiče a sebe samým
     public double GetWholeOrbitRadius()
     {
         return orbitRadius + size + parent.GetSize();
@@ -80,16 +79,13 @@ public class AstroBody
         return angularSpeed;
     }
 
+    //bool, jestli planeta produkuje jednotky, nebo ne (pro zobrazení jednotek v info okně)
     public bool WithoutProducts()
     {
         return warehouseMax == 0;
     }
 
-    public int GetWarehouse()
-    {
-        return warehouse;
-    }
-
+    //string jednotek pro info okno
     public string GetWarehouseStr()
     {
         if (warehouseMax == 0) return "";
@@ -97,6 +93,7 @@ public class AstroBody
         return warehouse + " / " + warehouseMax;
     }
 
+    //zlomek pro teploměr
     public double GetWarehouseFraction()
     {
         if (warehouseMax == 0) return 0;
@@ -107,6 +104,11 @@ public class AstroBody
     public double GetDistanceFromCenter()
     {
         return distanceFromCenter;
+    }
+
+    public Color GetColor()
+    {
+        return color;
     }
 
     public void SetParent(AstroBody parent)
@@ -124,11 +126,13 @@ public class AstroBody
         this.distanceFromCenter = distanceFromCenter;
     }
 
+    //přidání úhlu pro pohyb těles (pouze <0, 360))
     public void AddAngle(double angle)
     {
         this.angle = (this.angle + angle) % 360;
     }
 
+    //produkování jednotek k přepravě
     public void Produce()
     {
         warehouse += new Random().Next(prodMin, prodMax);
@@ -136,6 +140,7 @@ public class AstroBody
             warehouse = warehouseMax;
     }
 
+    //přesunutí jednotek z planety do lodě
     public int LoadShip(int n)
     {
         if (warehouse > n) {
@@ -148,6 +153,7 @@ public class AstroBody
         return n;
     }
 
+    //pomocná funkce pro počítání trasy lodě k planetě
     public Point GetPositionAfterTime(double reachTime)
     {
         if (parent == null) return pos;
@@ -160,6 +166,22 @@ public class AstroBody
             parentPos.X + (orbitRadius + size + parent.GetSize()) * Math.Cos(a),
             parentPos.Y + (orbitRadius + size + parent.GetSize()) * Math.Sin(a)
         );
+    }
+
+    //vytváří unikátní barvu z konstantních parametrů tělesa, aby byla pokaždé barva stejná
+    private byte[] GetUniqueColorValue()
+    {
+        int nl = name.Length;
+        double t;
+        if (type.Equals("planet")) t = 1;
+        else if (type.Equals("moon")) t = 1.5;
+        else t = 2;
+
+        return [
+            (byte)((100 * angularSpeed * nl % 100 + 32) * t),
+            (byte)((100 * orbitRadius * size % 100 + 16) * t),
+            (byte)((angle * nl + warehouse) * t)
+        ];
     }
 
     public override string ToString()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
@@ -19,41 +20,64 @@ public partial class MainView: UserControl
     private Data data = null!;
     private double scale;
     private double textSize;
-
-    private int t = 0;
+    private int lastFrame;
+    private string error;
 
     public MainView()
     {
         InitializeComponent();
 
-        var timer = new DispatcherTimer
+        error = "";
+
+        //časovač animace
+        lastFrame = Environment.TickCount;
+        var timerAnimate = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(1)
+            Interval = TimeSpan.FromMilliseconds(50)
         };
-        timer.Tick += (_, _) => Animate();
-        timer.Start();
+        timerAnimate.Tick += (_, _) => Animate();
+        timerAnimate.Start();
+
+        //časovač simulace
+        var timerSimulate = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        timerSimulate.Tick += (_, _) => Simulate();
+        timerSimulate.Start();
     }
 
+    //vytváří instanci Data, která zpracuje všechna data podle scénáře
     public void LoadData(string scenario)
     {
-        if (scenario == "") return;
-
         Console.WriteLine("Starting scenario " + scenario);
 
-        data = new Data("../data/" + scenario);
         try
         {
+            data = new Data("../data/" + scenario);
             data.ReadData();
+        }
+        catch (FileNotFoundException e)
+        {
+            error = "The scenario: '" + scenario + "' does not exist";
+            Console.WriteLine(e);
         }
         catch (Exception e)
         {
-            Console.WriteLine(e);
+            error = e.Message;
         }
     }
 
+    //Vykreslování
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+
+        if (!error.Equals(""))
+        {
+            PrintError(context);
+            return;
+        }
 
         scale = Math.Min(Bounds.Width / (data.GetMaxOrbitRadius() * 2), Bounds.Height / (data.GetMaxOrbitRadius() * 2));
 
@@ -82,45 +106,69 @@ public partial class MainView: UserControl
         }
     }
 
-    public void Animate()
+    //Vypíše error na obrazovku
+    private void PrintError(DrawingContext context)
     {
-        t = (t + 1) % 1000;
+        var err = new FormattedText(
+            error,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            Typeface.Default,
+            20,
+            Brushes.Red
+        );
 
-        if (t == 0)
-        {
-            date = date.AddDays(1);
-        }
+        context.DrawText(err, new Point(Bounds.Center.X - err.Width / 2, Bounds.Center.Y - err.Height / 2));
+    }
+
+    //Každých 50 ms posune lodě a tělesa
+    private void Animate()
+    {
+        int tc = Environment.TickCount;
+        double elapsed = (tc - lastFrame) / 1000.0;
+        lastFrame = tc;
 
         foreach (AstroBody b in data.GetBodies())
         {
-            b.AddAngle(b.GetAngularSpeed() / 1000);
-            if (t == 0)
-            {
-                b.Produce();
-            }
+            b.AddAngle(b.GetAngularSpeed() * elapsed);
         }
 
         foreach (SpaceShip s in data.GetSpaceShips())
         {
-            s.MoveShip(s.GetSpeed() / 1000);
-            if (t == 0)
-            {
-                s.ShipAction();
-            }
+            s.MoveShip(s.GetSpeed() * elapsed);
         }
 
         InvalidateVisual();
     }
 
-    public string GetDateString()
+    //každý simulační den aktualizuje lodě a tělesa
+    private void Simulate()
     {
-        return date.GetDateTimeFormats()[0];
+        date = date.AddDays(1);
+
+        foreach (AstroBody b in data.GetBodies())
+        {
+            b.Produce();
+        }
+
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            try
+            {
+                s.ShipAction();
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+            }
+        }
     }
 
-    public void DrawDate(DrawingContext context)
+    //vykresluje datum
+    private void DrawDate(DrawingContext context)
     {
         var dateText = new FormattedText(
-            GetDateString(),
+            date.GetDateTimeFormats()[0],
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             Typeface.Default,
@@ -128,9 +176,12 @@ public partial class MainView: UserControl
             Brushes.White
         );
 
-        context.DrawText(dateText, new Point(0, 0));
+        DrawInfoWindowOutline(context, new Point(0, 0), new Point(0, 0), new Point(5, 5), new Point(dateText.Width + 15, dateText.Height + 5), 0);
+
+        context.DrawText(dateText, new Point(10, 5));
     }
 
+    //vykresluje trajektorie planet
     private void DrawTrajectories(DrawingContext context)
     {
         var center = Bounds.Center;
@@ -154,11 +205,14 @@ public partial class MainView: UserControl
         }
     }
 
-    public void DrawAstroBodies(DrawingContext context)
+    //vykresluje vesmírná tělesa
+    private void DrawAstroBodies(DrawingContext context)
     {
         if (data.GetBodies() == null) return;
 
         var center = Bounds.Center;
+
+        IBrush brush;
 
         foreach (AstroBody b in data.GetBodies())
         {
@@ -176,27 +230,91 @@ public partial class MainView: UserControl
                 );
             }
 
-            var brush = GetBodyColor(b);
-
             double size = scale * b.GetSize();
 
             if (size < 1)
                 size = 1;
 
+            if (b.GetAType().Equals("star"))
+            {
+                brush = new RadialGradientBrush()
+                {
+                    Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
+                    RadiusX = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
+                    RadiusY = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
+                    GradientStops =
+                    [
+                        new GradientStop(Colors.White, 0),
+                        new GradientStop(Colors.White, 0.5),
+                        new GradientStop(Colors.Yellow, 1)
+                    ]
+                };
+
+                var brushHalo = new RadialGradientBrush()
+                {
+                    Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
+                    RadiusX = new RelativeScalar(b.GetSize() * scale * 2, RelativeUnit.Absolute),
+                    RadiusY = new RelativeScalar(b.GetSize() * scale * 2, RelativeUnit.Absolute),
+                    GradientStops =
+                    [
+                        new GradientStop(Colors.Yellow, 0.5),
+                        new GradientStop(Color.FromArgb(0, 0, 0, 0), 1)
+                    ]
+                };
+
+                context.DrawEllipse(
+                    brushHalo,
+                    null,
+                    new Rect(
+                            b.pos.X * scale + center.X - size * 2, 
+                            b.pos.Y * scale + center.Y - size * 2,
+                            size * 4, 
+                            size * 4
+                        )
+                );
+            }
+            else
+            {
+                Vector v = -b.pos;
+                v = v.Normalize();
+
+                double offset = 0.25;
+                Point c = new(
+                    0.5 + v.X * offset,
+                    0.5 + v.Y * offset
+                );
+
+                GradientStops gs = [];
+
+                gs.Add(new(GetColorVariant(b.GetColor(), 50), 0));
+                gs.Add(new(b.GetColor(), 0.4));
+                gs.Add(new(GetColorVariant(b.GetColor(), -100), 1));
+
+                brush = new RadialGradientBrush()
+                {
+                    Center = RelativePoint.Center,
+                    RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+                    RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+                    GradientOrigin = new RelativePoint(c.X, c.Y, RelativeUnit.Relative),
+                    GradientStops = gs
+                };
+            }
+
             context.DrawEllipse(
-                brush, 
-                null, 
+                brush,
+                null,
                 new Rect(
-                    b.pos.X * scale + center.X - size, 
-                    b.pos.Y * scale + center.Y - size,
-                    size * 2, 
-                    size * 2
-                )
+                        b.pos.X * scale + center.X - size, 
+                        b.pos.Y * scale + center.Y - size,
+                        size * 2, 
+                        size * 2
+                    )
             );
         }
     }
 
-    public void DrawSpaceShips(DrawingContext context)
+    //vykresluje vesmírné lodě
+    private void DrawSpaceShips(DrawingContext context)
     {
         if (data.GetSpaceShips() == null) return;
 
@@ -221,28 +339,25 @@ public partial class MainView: UserControl
         }
     }
 
-    private IBrush GetBodyColor(AstroBody b)
+    //vrací světlejší/tmavší barvy pro RadialGradient
+    private Color GetColorVariant(Color c, int n)
     {
-        if (b.GetAType().Equals("star")) {
-            return new RadialGradientBrush()
-            {
-                Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
-                RadiusX = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
-                RadiusY = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
-                GradientStops =
-                [
-                    new GradientStop(Colors.White, 0),
-                    new GradientStop(Colors.Yellow, 1)
-                ]
-            };
-        }
-        if (b.GetAType().Equals("planet")) return Brushes.Blue;
-        if (b.GetAType().Equals("moon")) return Brushes.Gray;
-        if (b.GetAType().Equals("asteroid")) return Brushes.Green;
+        byte r = (byte)(c.R + n);
+        byte g = (byte)(c.G + n);
+        byte b = (byte)(c.B + n);
 
-        return Brushes.Black;
+        if (n < 0 && r > c.R) r = 0;
+        if (n < 0 && g > c.G) g = 0;
+        if (n < 0 && b > c.B) b = 0;
+
+        if (n > 0 && r < c.R) r = 255;
+        if (n > 0 && g < c.G) g = 255;
+        if (n > 0 && b < c.B) b = 255;
+
+        return Color.FromRgb(r, g, b);
     }
 
+    //vykresluje info okna vesmírným tělesům
     private void DrawInfoWindowBodies(DrawingContext context, AstroBody b)
     {
         var center = Bounds.Center;
@@ -295,6 +410,7 @@ public partial class MainView: UserControl
         context.DrawText(name, new Point(windowLD.X + margin, windowLD.Y - height));
     }
 
+    //vykresluje info okna lodím
     private void DrawInfoWindowShips(DrawingContext context, SpaceShip s)
     {
         var center = Bounds.Center;
@@ -329,7 +445,7 @@ public partial class MainView: UserControl
 
         windowLD = TestWindowBounds(
                         windowLD, 
-                        maxWidth, 
+                        maxWidth + height / 5, 
                         height
                     );
 
@@ -366,6 +482,7 @@ public partial class MainView: UserControl
         context.DrawText(name, new Point(windowLD.X + margin, windowLD.Y - height));
     }
 
+    //pokud je info okno mimo okno aplikace, posune ho aby bylo vidět
     private Point TestWindowBounds(Point wLD, double w, double h)
     {
         double rx = wLD.X;
@@ -374,6 +491,10 @@ public partial class MainView: UserControl
         if (wLD.X + w > Bounds.Width)
         {
             rx = Bounds.Width - w;
+        }
+        else if (wLD.X < 0)
+        {
+            rx = 0;
         }
 
         if (wLD.Y - h < 0)
@@ -384,6 +505,7 @@ public partial class MainView: UserControl
         return new Point(rx, ry);
     }
 
+    //vykreslí pozadí, ohraničení info okna a čáru z objektu
     private void DrawInfoWindowOutline(DrawingContext context, Point lineFrom, Point lineTo, Point windowFrom, Point windowTo, double barwidth)
     {
         Pen dashed = new(Brushes.White, 1, DashStyle.Dash);
@@ -401,6 +523,7 @@ public partial class MainView: UserControl
         context.DrawGeometry(null, pen, rect);
     }
 
+    //připraví jméno objektu pro vykreslení
     private FormattedText PrepareName(string name, double width, IBrush brush)
     {
         return new FormattedText(
@@ -413,6 +536,7 @@ public partial class MainView: UserControl
         );
     }
 
+    //připraví zlomek počtu jednotek pro vykreslení
     private FormattedText PrepareWhStr(string str, double width)
     {
         return new FormattedText(
@@ -425,6 +549,7 @@ public partial class MainView: UserControl
         );
     }
 
+    //vykresluje teploměr počtu jednotek
     private void DrawWhBar(DrawingContext context, Point barFrom, Point barTo, double fraction)
     {
         Pen pen = new(Brushes.White, 2);

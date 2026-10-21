@@ -8,12 +8,14 @@ namespace SpaceTraffic;
 
 public class Data(string fileName)
 {
-    public string fileName = fileName;
-    private List<AstroBody> bodies = [];
-    private Destinations destinations = null!;
-    private List<SpaceShip> spaceShips = [];
-    private double maxOrbitRadius = 0;
-    private double minBodySize = double.MaxValue;
+    public string fileName = fileName;  //jméno souboru
+    private List<AstroBody> bodies = [];    //list všech vesmírných těles
+    private Destinations destinations = null!;  //odkaz na instanci destinací
+    private List<SpaceShip> spaceShips = [];    //list všech lodí
+    private double maxOrbitRadius = 0;  //maximální orbitální poloměr pro přepočtení velikosti objeků, aby se vešly do okna aplikace
+    private int lineNum = 0;    //projížděný řádek scénáře pro lepší error zprávy
+    private readonly string[] types = ["star", "planet", "asteroid", "moon"];   //list všech možných typů vesmírných těles
+    private readonly string[] strategies = ["FULL", "IMMEDIATE", "MAX_LOADTIME"];   //list všech možných stretegií lodí
 
     public List<AstroBody> GetBodies()
     {
@@ -35,11 +37,7 @@ public class Data(string fileName)
         return maxOrbitRadius;
     }
 
-    public double GetMinBodySize()
-    {
-        return minBodySize;
-    }
-
+    //zpracovává data ze scénáře
     public void ReadData()
     {
         StreamReader f;
@@ -47,10 +45,9 @@ public class Data(string fileName)
         {
             f = new(fileName);
         }
-        catch (IOException e)
+        catch (IOException)
         {
-            Console.WriteLine(e);
-            return;
+            throw;
         }
 
         string? line;
@@ -59,6 +56,8 @@ public class Data(string fileName)
 
         while ((line = f.ReadLine()) != null)
         {
+            lineNum++;
+
             if (line.StartsWith('#') || line.Trim().Equals("")) continue;
 
             if (line.ToLower().Trim().Equals("[bodies]"))
@@ -97,36 +96,62 @@ public class Data(string fileName)
         f.Close();
     }
 
+    //vytváří instance vesmírných těles
     private void ReadAstroBodies(string line)
     {
         string[] lb = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-        if (lb.Length < 10) throw new Exception("Incorrect data recieved: " + line);
+        if (lb.Length < 10) throw new Exception("Too few values on line " + lineNum + ". Expected 10 values, instead of " + lb.Length);
 
-        double size = double.Parse(lb[2], CultureInfo.InvariantCulture);
-        double orbitRadius = double.Parse(lb[4], CultureInfo.InvariantCulture);
+        string name = lb[0];
 
-        AstroBody currBody = new(
-                                lb[0], lb[1], size, orbitRadius, double.Parse(lb[5], CultureInfo.InvariantCulture),
-                                double.Parse(lb[6], CultureInfo.InvariantCulture), int.Parse(lb[7]), int.Parse(lb[8]), 
-                                int.Parse(lb[9])
-                            );
+        string type = lb[1];
+        bool istype = false;
+        foreach (string t in types)
+        {
+            if (type.Equals(t))
+            {
+                istype = true;
+                break;
+            }
+        }
+        if (!istype) throw new Exception("Body type '" + type + "' is not supported on line " + lineNum);
+
+        double size, orbitRadius, initialAngle, angularSpeed;
+        int warehouse, prodMin, prodMax;
+        try
+        {
+            size = double.Parse(lb[2], CultureInfo.InvariantCulture);
+            orbitRadius = double.Parse(lb[4], CultureInfo.InvariantCulture);
+            initialAngle = double.Parse(lb[5], CultureInfo.InvariantCulture);
+            angularSpeed = double.Parse(lb[6], CultureInfo.InvariantCulture);
+            warehouse = int.Parse(lb[7]);
+            prodMin = int.Parse(lb[8]);
+            prodMax = int.Parse(lb[9]);
+        }
+        catch (Exception e)
+        {
+            throw new Exception(e.Message[..^1] + " on line " + lineNum);
+        }
+
+        string parent = lb[3];
+
+        AstroBody currBody = new(name, type, size, orbitRadius, initialAngle, angularSpeed, warehouse, prodMin, prodMax);
 
         bodies.Add(currBody);
 
-        if (size < minBodySize)
-            minBodySize = size;
-
-        if (lb[3] == "-") return;
+        if (parent == "-") return;
 
         foreach (AstroBody b in bodies)
         {
-            if (b.GetName().Equals(lb[3]))
+            if (b.GetName().Equals(parent))
             {
                 currBody.SetParent(b);
                 break;
             }
         }
+
+        if (currBody.GetParent() == null) throw new Exception("non-existent parent: '" + parent + "' on line " + lineNum);
 
         double distanceFromCenter = currBody.GetWholeOrbitRadius() + currBody.GetParent().GetDistanceFromCenter();
         
@@ -136,11 +161,12 @@ public class Data(string fileName)
             maxOrbitRadius = distanceFromCenter + currBody.GetSize();
     }
 
+    //přidává destinace
     private void ReadDestinations(string line)
     {
         string[] ld = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-        if (ld.Length < 3) throw new Exception("Incorrect data recieved: " + line);
+        if (ld.Length < 3) throw new Exception("Too few values on line " + lineNum + ". Expected 3 values, instead of " + ld.Length);
 
         AstroBody from = null!;
         AstroBody to = null!;
@@ -157,22 +183,34 @@ public class Data(string fileName)
             }
         }
 
-        if (from == null || to == null) Console.WriteLine("Error on line: " + line);
+        if (from == null || to == null) throw new Exception("Non-existent destination on line " + lineNum);
 
-        destinations.SetDestination(from, to, int.Parse(ld[2]));
+        int probability;
+        try
+        {
+            probability = int.Parse(ld[2]);
+        }
+        catch (Exception e)
+        {
+            throw new Exception(e.Message[..^1] + " on line " + lineNum);
+        }
+
+        destinations.SetDestination(from, to, probability);
     }
 
+    //vytváří instance lodí
     private void ReadShips(string line)
     {
         string[] ls = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-        if (ls.Length < 7) throw new Exception("Incorrect data recieved: " + line);
+        if (ls.Length < 7) throw new Exception("Too few values on line " + lineNum + ". Expected 7 values, instead of " + ls.Length);
 
         AstroBody? body = null;
+        string start = ls[2];
 
         foreach (AstroBody b in bodies)
         {
-            if (b.GetName().Equals(ls[2]))
+            if (b.GetName().Equals(start))
             {
                 body = b;
                 break;
@@ -181,13 +219,39 @@ public class Data(string fileName)
 
         if (body == null)
         {
-            throw new Exception("Incorrect spaceShip start: " + body);
+            throw new Exception("Non-existent space ship start: '" + start + "' on line " + lineNum);
         }
 
+        string name = ls[0];
+
+        double speed;
+        int capacity, transferSpeed, maxLoadtime;
+        try
+        {
+            speed = double.Parse(ls[1], CultureInfo.InvariantCulture);
+            capacity = int.Parse(ls[3]);
+            transferSpeed = int.Parse(ls[4]);
+            maxLoadtime = int.Parse(ls[6]);
+        }
+        catch (Exception e)
+        {
+            throw new Exception(e.Message[..^1] + " on line " + lineNum);
+        }
+
+        string strategy = ls[5];
+        bool isStrategy = false;
+        foreach (string s in strategies)
+        {
+            if (strategy.Equals(s))
+            {
+                isStrategy = true;
+                break;
+            }
+        }
+        if (!isStrategy) throw new Exception("Strategy '" + strategy + "' is not supported on line " + lineNum);
+
         spaceShips.Add(
-            new SpaceShip(
-                ls[0], double.Parse(ls[1], CultureInfo.InvariantCulture), body, 
-                int.Parse(ls[3]), int.Parse(ls[4]), ls[5], int.Parse(ls[6]), destinations
+            new SpaceShip(name, speed, body, capacity, transferSpeed, strategy, maxLoadtime, destinations
             )
         );
     }

@@ -101,9 +101,9 @@ Obsidia        Pyros          10
 
 #name       speed    start       capacity   transfer_speed  strategy       max_loadtime
 
-Astraea      0.180    Aethel      25         12              FULL            0
-Vanguard     0.110    Pyros       50         10              FULL            20
-DeepMiner    0.045    Obsidia     120        4               FULL            90
+Astraea      0.180    Aethel      25         12              MAX_LOADTIME    3
+Vanguard     0.110    Pyros       50         10              IMMEDIATE       0
+DeepMiner    0.045    Obsidia     120        4               IMMEDIATE       0
 Zephyr       0.250    Lunaris     12         20              FULL            0
-Titanus      0.075    Tritonis    90         7               FULL            50
-AegisRunner  0.140    Kaelus      35         10              FULL            15
+Titanus      0.075    Tritonis    90         7               MAX_LOADTIME    13
+AegisRunner  0.140    Kaelus      35         10              FULL            0

@@ -8,27 +8,26 @@ namespace SpaceTraffic;
 
 public class SpaceShip
 {
-    private string name;                //name of ship
-    private double speed;               //ship speed on transit mode
-    private AstroBody start;            //planet where ship starts
-    private AstroBody end;              //planet where ship are going
-    private int capacity;               //max items ship can carry
-    private int items;                  //number of items ship are carrying
-    private int transferSpeed;          //number of items ship can load/unload in one day
-    private string strategy;            //loading strategy (FULL, IMMEDIATE, MAX_LOADTIME)
-    private int maxLoadtime;            //max number of days ship is loading (in MAX_LOADTIME mode)
-    public bool docked;                 //ship is docked (true) or on track (false)
-    public bool loading;                //ship is loading (true) or unloading (false)
-    public Point pos;                   //ship position
-    private double angle;               //ship angle when ship is docked on planet orbit
-    private Destinations destinations;  //all destinations probabilities
-    private Vector transitVector;       //vector by which the ship moves on track
-    private List<Point> traveled;       //list of traveled points when ship is on track (for visualization of track)
-    private bool sendShip;              //if ship stops loading, it change this bool to true
-    private int loadDays;               //number of days ship is loading (for MAX_LOADTIME mode)
-    private int countDaysTraveled;
-    private double routeDays;
-    private double orbitRadius;
+    private readonly string name;   //název lodě
+    private readonly double speed;  //rychlost lodě
+    private AstroBody start;    //vesmírné těleso, kde loď začíná
+    private AstroBody end;  //vesmírné těleso, kam loď cestuje
+    private readonly int capacity;  //kapacita lodě
+    private int items;  //počet jednotek, které loď má
+    private readonly int transferSpeed;   //rychlost nakládky/vykládky
+    private readonly string strategy;   //strategie lodě (FULL, IMMEDIATE, MAX_LOADTIME)
+    private readonly int maxLoadtime;   //maximum dní nakládání při strategii MAX_LOADTIME
+    public bool docked;     //true, pokud loď orbituje planetu
+    public bool loading;    //true, pokud loď nakládá
+    public Point pos;   //pozice lodi
+    private double angle;   //úhel, který loď svírá vůči tělesu, které orbituje   
+    private readonly Destinations destinations; //odkaz na instanci destinací
+    private Vector transitVector;   //vektor, po kterém loď jede k cíli
+    private bool sendShip;  //true, pokud se loď na základě strategie rozhodne další den vyrazit na cestu
+    private int loadDays;   //počet dní, které loď nakládá. Potřebné pro MAX_LOADTIME strategii
+    private int countDaysTraveled;  //celkový počet dní, který potrvá lodi dotat se do cíle
+    private double routeDays;   //počet dní, které již loď cestuje
+    private double orbitRadius; //vzdálenost od tělesa, které loď obíhá
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -43,18 +42,15 @@ public class SpaceShip
         end = null!;
 
         docked = true;
-        angle = new Random().Next(0, 360);
+        angle = new Random().Next(0, 360);  //počáteční náhodná pozice úhlu vůči planetě
         items = 0;
         loading = true;
-        traveled = [];
         sendShip = false;
         loadDays = 0;
         countDaysTraveled = 0;
         routeDays = 0;
         orbitRadius = start.GetSize() * 1.5;
     }
-
-    //GETTERS
 
     public string GetName()
     {
@@ -86,24 +82,22 @@ public class SpaceShip
         return end;
     }
 
-    public List<Point> GetTraveled()
-    {
-        return traveled;
-    }
-
-    public string GetItemsStr() //for ship infoWindow
+    //string pro info okno
+    public string GetItemsStr()
     {
         return items + " / " + capacity;
     }
 
-    public double GetCapacityFraction() //for ship infoWindow bar
+    //zlomek pro teploměr
+    public double GetCapacityFraction()
     {
         if (capacity == 0) return 0;
 
         return items / (double)capacity;
     }
 
-    public string GetDocedString()  //for ship infoWindow
+    //string, zda loď cestuje, nebo orbituje planetu pro info okno
+    public string GetDocedString()
     {
         if (docked) return "Docked";
 
@@ -112,6 +106,7 @@ public class SpaceShip
         return "to: " + end.GetName();
     }
 
+    //směr pro správné otočení lodi po směru letu
     public double GetDirection()
     {
         if (!docked) {
@@ -121,12 +116,13 @@ public class SpaceShip
         return angle;
     }
 
-    public void SetPosition(double x, double y) //setting whole position
+    public void SetPosition(double x, double y)
     {
         pos = new Point(x, y);
     }
 
-    public void ShipAction()    //for ship logic (action in 1 simulation day (load/unload/move to destination))
+    //akce lodi volané každý simulační den
+    public void ShipAction()
     {
         if (docked)
         {
@@ -135,7 +131,6 @@ public class SpaceShip
             return;
         }
 
-        traveled.Add(pos);
         countDaysTraveled++;
         if (routeDays - countDaysTraveled < 1)
         {
@@ -143,7 +138,8 @@ public class SpaceShip
         }
     }
 
-    private void LoadShip(int load) //when the ship is loading
+    //nakládání lodě
+    private void LoadShip(int load)
     {
         if (sendShip)
         {
@@ -190,11 +186,16 @@ public class SpaceShip
         }
     }
 
+    //ukotvení lodě na orbitu a začátek vykládky
     private void DockShip()
     {
-        orbitRadius = Point.Distance(pos, end.pos);
+        double dist = Point.Distance(pos, end.pos);
+        if (dist > end.GetSize() * 1.5)
+            dist = end.GetSize() * 1.5;
+        if (dist < end.GetSize() * 1.1)
+            dist = end.GetSize() * 1.1;
+        orbitRadius = dist;
         angle = Math.Atan2(pos.Y - end.pos.Y, pos.X - end.pos.X) * (180 / Math.PI);
-        traveled = [];
         docked = true;
         start = end;
         loading = false;
@@ -203,9 +204,17 @@ public class SpaceShip
         countDaysTraveled = 0;
     }
 
-    private void SetShipToRoute()   //changing ship action from loading to traveling
+    //kalkulace potřebné před odletem lodě
+    private void SetShipToRoute()
     {
-        end = destinations.GetDestination(start);
+        try
+        {
+            end = destinations.GetDestination(start);
+        }
+        catch (Exception)
+        {
+            throw;
+        }
         docked = false;
 
         Point posAfterTime = GetEndPosAfterTime(0);
@@ -253,6 +262,7 @@ public class SpaceShip
             DockShip();
     }
 
+    //pomocná funkce pro výpočet vektoru, kam loď cestuje
     private Point GetEndPosAfterTime(double reachTime)
     {
         Point newPos = end.GetPositionAfterTime(reachTime);
@@ -263,7 +273,8 @@ public class SpaceShip
         return newPos + (v * end.GetSize());
     }
 
-    private void UnloadShip()   //when ship is unloadin
+    //vykládání lodě
+    private void UnloadShip()
     {
         int unload = transferSpeed;
         if (items - unload <= 0)
@@ -279,7 +290,8 @@ public class SpaceShip
         }
     }
 
-    public void MoveShip(double speed)  //linear movment of ship
+    //pohyb lodě
+    public void MoveShip(double speed)
     {
         if (docked)
         {
