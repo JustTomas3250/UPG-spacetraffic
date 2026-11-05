@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using Avalonia;
 using System;
+using System.Security.Cryptography;
 
 namespace SpaceTraffic;
 
@@ -62,5 +63,46 @@ public class Shapes
         geometry.Transform = new RotateTransform(angle, position.X, position.Y);
 
         context.DrawGeometry(brush, null, geometry);
+    }
+
+    //vykresluje všechny tlačítka pro ovládání času
+    public static void DrawTimeButtons(DrawingContext context, double scale, Point position, int btnNum, bool isPaused, IBrush normalBrush, IBrush disabledBrush)
+    {
+        double[][][] px = [
+            [[0.4, 0.25, -0.15, 0.25, 0.4, 0], [0.15, 0, -0.4, 0, 0.15, -0.25]],      //dvojšipka doleva
+            [[0.25, 0.05, -0.35, 0.05, 0.25, -0.15]],           //šipka doleva
+            [[-0.3, -0.1, -0.1, -0.3], [0.1, 0.3, 0.3, 0.1]],   //pause (dva párky)
+            [[-0.25, -0.05, 0.35, -0.05, -0.25, 0.15]],         //šipka doprava
+            [[-0.4, -0.25, 0.15, -0.25, -0.4, 0], [-0.15, 0, 0.4, 0, -0.15, 0.25]], //dvojšipka doprava
+            [[-0.25, 0.4, -0.25]]                               //play (trojúhelník)
+        ];
+        double[][][] py = [
+            [[0.4, 0.4, 0, -0.4, -0.4, 0], [0.4, 0.4, 0, -0.4, -0.4, 0]],   //dvojšipka doleva
+            [[0.4, 0.4, 0, -0.4, -0.4, 0]],                     //šipka doleva
+            [[0.4, 0.4, -0.4, -0.4], [0.4, 0.4, -0.4, -0.4]],   //pause (dva párky)
+            [[0.4, 0.4, 0, -0.4, -0.4, 0]],                     //šipka doprava
+            [[0.4, 0.4, 0, -0.4, -0.4, 0], [0.4, 0.4, 0, -0.4, -0.4, 0]],    //dvojšipka doprava
+            [[0.4, 0, -0.4]]                                    //play (trojúhelník)
+        ];
+
+        if (isPaused && btnNum == 2) btnNum = 5;
+
+        Geometry? finalGeometry = null;
+        for (int i = 0; i < px[btnNum].Length; i++)
+        {
+            var geometry = PrepareGeometry(px[btnNum][i], py[btnNum][i], scale, position);
+            if (finalGeometry == null)
+                finalGeometry = geometry;
+            else
+                finalGeometry = new CombinedGeometry(GeometryCombineMode.Union, finalGeometry, geometry);
+        }
+
+        if (finalGeometry != null)
+        {
+            if (isPaused && btnNum != 5) 
+                context.DrawGeometry(disabledBrush, null, finalGeometry);
+            else
+                context.DrawGeometry(normalBrush, null, finalGeometry);
+        }
     }
 }

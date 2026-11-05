@@ -9,7 +9,7 @@
             "program": "${workspaceFolder}/src/bin/Debug/net10.0/SpaceTraffic.dll",
             "cwd": "${workspaceFolder}/src",
             "console": "internalConsole",
-            "args": []
+            "args": ["complex"]
         }
     ]
 }

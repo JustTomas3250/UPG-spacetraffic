@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
@@ -21,30 +24,32 @@ public partial class MainView: UserControl
     private double scale;
     private double textSize;
     private int lastFrame;
+    private double lastSimulate;
     private string error;
+    private Geometry[] timeBtns = new Geometry[5];
+    private bool paused;
+    private double lastSimulateDelay;
+    private double timeSpeed;
+    private readonly int frameRate;
 
     public MainView()
     {
         InitializeComponent();
 
         error = "";
+        paused = false;
+        timeSpeed = 1000;
+        frameRate = 25;
 
         //časovač animace
         lastFrame = Environment.TickCount;
+        lastSimulate = Environment.TickCount;
         var timerAnimate = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(50)
+            Interval = TimeSpan.FromMilliseconds(frameRate)
         };
         timerAnimate.Tick += (_, _) => Animate();
         timerAnimate.Start();
-
-        //časovač simulace
-        var timerSimulate = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(1)
-        };
-        timerSimulate.Tick += (_, _) => Simulate();
-        timerSimulate.Start();
     }
 
     //vytváří instanci Data, která zpracuje všechna data podle scénáře
@@ -65,6 +70,83 @@ public partial class MainView: UserControl
         catch (Exception e)
         {
             error = e.Message;
+        }
+    }
+
+    //EventListener pro mačkání tlačítek
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+
+        for (int i = 0; i < timeBtns.Length; i++)
+        {
+            if (timeBtns[i].FillContains(e.GetPosition(this)))
+            {
+                HandleTimeBtns(i);
+                return;
+            }
+        }
+    }
+
+    //Akce po zmáčknutí tlačítek pro změnu času
+    private void HandleTimeBtns(int i)
+    {
+        double step = Math.Sqrt(2);
+        double nts;
+        const double slowest = 70000;
+
+        switch (i)
+        {
+            case 0: //nejpomalejší čas
+                if (paused) break;
+
+                nts = timeSpeed;
+                while (true)
+                {
+                    if (nts > slowest)
+                    {
+                        timeSpeed = nts / step;
+                        break;
+                    }
+                    nts *= step;
+                }
+                break;
+            case 1: //zpomalit čas
+                if (paused) break;
+
+                nts = timeSpeed * step;
+                if (nts < slowest)
+                    timeSpeed = nts;
+                break;
+            case 2: //pozastavit čas
+                paused = !paused;
+                lastFrame = Environment.TickCount;
+                double lsTemp = lastSimulate;
+                lastSimulate = Environment.TickCount - lastSimulateDelay;
+                lastSimulateDelay = Environment.TickCount - lsTemp;
+                InvalidateVisual();
+                break;
+            case 3: //zrychlit čas
+                if (paused) break;
+
+                nts = timeSpeed / step;
+                if (frameRate < nts)
+                    timeSpeed = nts;
+                break;
+            case 4: //nejrychlejší čas
+                if (paused) break;
+
+                nts = timeSpeed;
+                while (true)
+                {
+                    if (nts < frameRate)
+                    {
+                        timeSpeed = nts * step;
+                        break;
+                    }
+                    nts /= step;
+                }
+                break;
         }
     }
 
@@ -124,9 +206,17 @@ public partial class MainView: UserControl
     //Každých 50 ms posune lodě a tělesa
     private void Animate()
     {
+        if (paused) return;
+
         int tc = Environment.TickCount;
-        double elapsed = (tc - lastFrame) / 1000.0;
+        double elapsed = (tc - lastFrame) / timeSpeed;
         lastFrame = tc;
+
+        if (tc - lastSimulate >= timeSpeed)
+        {
+            lastSimulate += timeSpeed;
+            Simulate();
+        }
 
         foreach (AstroBody b in data.GetBodies())
         {
@@ -144,6 +234,8 @@ public partial class MainView: UserControl
     //každý simulační den aktualizuje lodě a tělesa
     private void Simulate()
     {
+        if (paused) return;
+
         date = date.AddDays(1);
 
         foreach (AstroBody b in data.GetBodies())
@@ -176,9 +268,40 @@ public partial class MainView: UserControl
             Brushes.White
         );
 
-        DrawInfoWindowOutline(context, new Point(0, 0), new Point(0, 0), new Point(5, 5), new Point(dateText.Width + 15, dateText.Height + 5), 0);
+        string tst = Math.Round(timeSpeed / 1000, 2).ToString();
+        string timeStr = "1 simulation day = " + tst + " second";
+        if (timeSpeed >= 2000) timeStr += "s";
+        if (paused)
+            timeStr = "Paused";
+
+        var timeText = new FormattedText(
+            timeStr,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            Typeface.Default,
+            textSize / 1.3,
+            Brushes.White
+        );
+
+        Point endWindow = new(Math.Max(dateText.Width, timeText.Width) + 15, dateText.Height + 5 + timeText.Height);
+
+        DrawInfoWindowOutline(context, new Point(0, 0), new Point(0, 0), new Point(5, 5), endWindow, 0);
 
         context.DrawText(dateText, new Point(10, 5));
+        context.DrawText(timeText, new Point(10, dateText.Height));
+
+        double btnHeight = dateText.Height + timeText.Height;
+        double btnR = textSize;
+        double space = dateText.Width / 5.0;
+
+        timeBtns = new Geometry[5];
+
+        for (int i = 0; i < timeBtns.Length; i++)
+        {
+            timeBtns[i] = new EllipseGeometry(new Rect(space * i + 5, btnHeight + btnR, btnR * 2, btnR * 2));
+            //context.DrawGeometry(Brushes.Red, null, timeBtns[i]);
+            Shapes.DrawTimeButtons(context, btnR * 2, new Point(space * i + 10 + btnR, btnHeight + btnR * 2), i, paused, Brushes.White, Brushes.Gray);
+        }
     }
 
     //vykresluje trajektorie planet
