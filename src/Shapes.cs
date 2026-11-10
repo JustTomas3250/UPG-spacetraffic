@@ -105,4 +105,14 @@ public class Shapes
                 context.DrawGeometry(normalBrush, null, finalGeometry);
         }
     }
+
+    public static void DrawCross(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [-0.4, -0.3, 0, 0.3, 0.4, 0.1, 0.4, 0.3, 0, -0.3, -0.4, -0.1];
+        double[] py = [0.3, 0.4, 0.1, 0.4, 0.3, 0, -0.3, -0.4, -0.1, -0.4, -0.3, 0];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
 }

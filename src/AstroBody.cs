@@ -20,6 +20,7 @@ public class AstroBody
     public Point pos;   //pozice tělesa
     private double distanceFromCenter;  //vzdálenost tělesa od středu (pro přepočtení velikosti objeků, aby se vešly do okna aplikace)
     private readonly Color color;   //barva tělesa
+    private Geometry geometry;
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
@@ -36,6 +37,7 @@ public class AstroBody
         this.prodMin = prodMin;
         this.prodMax = prodMax;
         parent = null!;
+        geometry = new EllipseGeometry();
 
         warehouseMax = warehouse * new Random().Next(10, 100);
 
@@ -79,6 +81,11 @@ public class AstroBody
         return angularSpeed;
     }
 
+    public int GetWarehouse()
+    {
+        return warehouse;
+    }
+
     //bool, jestli planeta produkuje jednotky, nebo ne (pro zobrazení jednotek v info okně)
     public bool WithoutProducts()
     {
@@ -111,6 +118,11 @@ public class AstroBody
         return color;
     }
 
+    public Geometry GetGeometry()
+    {
+        return geometry;
+    }
+
     public void SetParent(AstroBody parent)
     {
         this.parent = parent;
@@ -124,6 +136,11 @@ public class AstroBody
     public void SetDistanceFromCenter(double distanceFromCenter)
     {
         this.distanceFromCenter = distanceFromCenter;
+    }
+
+    public void SetGeometry(Geometry g)
+    {
+        geometry = g;
     }
 
     //přidání úhlu pro pohyb těles (pouze <0, 360))
