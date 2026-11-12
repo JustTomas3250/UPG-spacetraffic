@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using System;
 
 namespace SpaceTraffic
@@ -11,6 +12,13 @@ namespace SpaceTraffic
         public MainWindow()
         {
             InitializeComponent();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+
+            MainViewControl.KeyPressed(e);
         }
 
         /// <summary>

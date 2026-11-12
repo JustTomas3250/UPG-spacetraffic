@@ -2,17 +2,8 @@
 # FULL SCENARIO
 # Start: 21. 9. 2126
 #
-# Time:
-#   1 simulation day = 1 second of real time
+# Scénář vygenerovaný umělou inteligencí (následně upravený)
 #
-# Angles:
-#   degrees, measured counter-clockwise from the positive X axis
-#
-# angular_speed:
-#   degrees per simulation day
-#
-# orbit_radius:
-#   visualisation units; distances are intentionally non-linear
 # ============================================================
 
 [BODIES]

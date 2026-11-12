@@ -1,0 +1,476 @@
+
+[BODIES]
+# name      type        size        parent      orbit_radius    initial_angle   angular_speed   warehouse   prod_min    prod_max
+Helios      star        2           -           0               0               0               0           0           0
+
+Persephone  planet      0.3         Helios      0.93            10              12              60          2           10
+
+Zelos       planet      0.55        Helios      1.4             130             7               80          3           9
+
+Eros        planet      0.95        Helios      2               300             2.9             100         10          15
+Deimos      moon        0.1         Eros        0.85            200             -25             20          1           2
+Anteros     moon        0.07        Eros        0.5             60              14              15          1           3
+
+Thanatos    planet      1.2         Helios      3.2             190             -1.5            350         10          25
+Keres       moon        0.26        Thanatos    0.43            12              9               50          5           15
+Algos       moon        0.15        Thanatos    0.8             100             4.5             40          3           9
+
+Thyche      asteroid    0.05        Helios      4               250             2               50          10          20
+Ananke      asteroid    0.06        Helios      4.6             40              1.6             30          5           12
+
+Hemera      planet      1.1         Helios      5.2             60              -0.9            150         8           18
+Eos         moon        0.2         Hemera      0.6             220             6               25          2           6
+Selene      moon        0.17        Hemera      0.95            10              -3.5            20          1           5
+
+Kratos      planet      1.5         Helios      6               80              0.5             0           0           0
+Oizys       moon        0.2         Kratos      0.5             20              3               50          1           5
+Erebus      moon        0.35        Kratos      0.9             150             -1.2            80          1           8
+Nyx         moon        0.08        Erebus      0.13            350             21              5           1           2
+Polemos     moon        0.13        Kratos      1.3             280             2.5             20          1           2
+Bia         moon        0.12        Kratos      1.7             200             1.8             30          2           6
+
+Atlas       planet      3           Helios      8               200             0.35            600         30          60
+Maia        moon        0.1         Atlas       0.7             300             9               20          1           4
+Pleione     moon        0.3         Atlas       1.1             40              5               80          4           12
+Calypso     moon        0.25        Atlas       1.6             250             -3              60          3           10
+Hesperus    moon        0.18        Atlas       2.1             120             2               40          2           7
+
+Oneiros     asteroid    0.1         Helios      10.4            20              1.2             100         8           18
+Hypnos      asteroid    0.2         Helios      11              273             1               500         20          50
+Morpheus    asteroid    0.14        Helios      11.6            180             -0.8            120         8           22
+Limos       asteroid    0.12        Helios      12              98              -0.5            15          5           10
+Phobetor    asteroid    0.07        Helios      12.6            320             -0.4            40          4           12
+Lethe       asteroid    0.09        Helios      13.2            60              0.6             60          5           14
+
+Chronos     planet      2.4         Helios      16.5            90              0.2             450         25          50
+Koios       moon        0.1         Chronos     0.9             100             6               20          1           4
+Rhea        moon        0.3         Chronos     1.4             10              3.5             60          4           12
+Themis      moon        0.22        Chronos     1.9             200             -2.2            50          3           9
+Mnemosyne   moon        0.16        Chronos     2.5             310             1.4             30          2           7
+
+Nemesis     planet      1           Helios      20              300             0.12            200         15          30
+Adrasteia   moon        0.15        Nemesis     0.8             70              4               40          3           8
+
+Lyssa       asteroid    0.07        Helios      22              20              -0.1            50          5           12
+
+Hades       planet      0.4         Helios      24              150             0.08            120         8           20
+Styx        moon        0.1         Hades       0.4             20              5               30          2           6
+Acheron     moon        0.08        Hades       0.7             220             -3              25          2           5
+
+[DESTINATIONS]
+# source    destination probability
+
+Persephone  Thanatos    60
+Persephone  Nemesis     15
+Persephone  Eros        10
+Persephone  Zelos       5
+Persephone  Anteros     5
+Persephone  Deimos      5
+
+Zelos       Thanatos    65
+Zelos       Eros        10
+Zelos       Atlas       10
+Zelos       Persephone  5
+Zelos       Deimos      5
+Zelos       Anteros     5
+
+Eros        Ananke      40
+Eros        Deimos      5
+Eros        Persephone  5
+Eros        Zelos       5
+Eros        Anteros     5
+Eros        Atlas       5
+Eros        Chronos     5
+Eros        Nemesis     5
+Eros        Morpheus    5
+Eros        Limos       5
+Eros        Thyche      5
+Eros        Lethe       5
+Eros        Oneiros     5
+Eros        Thanatos    0
+
+Deimos      Ananke      65
+Deimos      Thanatos    10
+Deimos      Eros        5
+Deimos      Nemesis     5
+Deimos      Anteros     5
+Deimos      Persephone  5
+Deimos      Zelos       5
+
+Anteros     Hypnos      50
+Anteros     Thanatos    20
+Anteros     Eros        15
+Anteros     Deimos      5
+Anteros     Persephone  5
+Anteros     Zelos       5
+
+Thanatos    Keres       30
+Thanatos    Algos       15
+Thanatos    Eros        5
+Thanatos    Persephone  5
+Thanatos    Zelos       5
+Thanatos    Nemesis     5
+Thanatos    Atlas       5
+Thanatos    Chronos     5
+Thanatos    Morpheus    5
+Thanatos    Limos       5
+Thanatos    Thyche      5
+Thanatos    Lethe       5
+Thanatos    Oneiros     5
+
+Keres       Algos       40
+Keres       Thanatos    25
+Keres       Chronos     10
+Keres       Hypnos      5
+Keres       Persephone  5
+Keres       Zelos       5
+Keres       Eros        5
+Keres       Atlas       5
+
+Algos       Keres       55
+Algos       Thanatos    25
+Algos       Eros        5
+Algos       Persephone  5
+Algos       Zelos       5
+Algos       Atlas       5
+
+Thyche      Atlas       35
+Thyche      Nemesis     25
+Thyche      Eros        20
+Thyche      Zelos       5
+Thyche      Persephone  5
+Thyche      Deimos      5
+Thyche      Anteros     5
+
+Ananke      Atlas       30
+Ananke      Nemesis     20
+Ananke      Chronos     20
+Ananke      Eros        10
+Ananke      Persephone  5
+Ananke      Zelos       5
+Ananke      Anteros     5
+Ananke      Deimos      5
+
+Hemera      Eos         35
+Hemera      Selene      30
+Hemera      Persephone  5
+Hemera      Zelos       5
+Hemera      Hypnos      5
+Hemera      Nemesis     5
+Hemera      Eros        5
+Hemera      Morpheus    5
+Hemera      Limos       5
+Hemera      Thyche      5
+Hemera      Lethe       5
+Hemera      Oneiros     5
+Hemera      Atlas       -15
+
+Eos         Hemera      80
+Eos         Eros        5
+Eos         Atlas       5
+Eos         Chronos     5
+Eos         Nemesis     5
+Eos         Selene      5
+Eos         Persephone  5
+Eos         Zelos       -10
+
+Selene      Hemera      85
+Selene      Zelos       5
+Selene      Nemesis     5
+Selene      Hypnos      5
+Selene      Chronos     5
+Selene      Eos         5
+Selene      Eros        5
+Selene      Persephone  -15
+
+Oizys       Oneiros     70
+Oizys       Bia         5
+Oizys       Atlas       5
+Oizys       Persephone  5
+Oizys       Chronos     5
+Oizys       Erebus      5
+Oizys       Nyx         5
+Oizys       Polemos     0
+
+Erebus      Bia         20
+Erebus      Hypnos      20
+Erebus      Oizys       15
+Erebus      Atlas       15
+Erebus      Polemos     10
+Erebus      Nemesis     10
+Erebus      Nyx         5
+Erebus      Persephone  5
+
+Nyx         Hypnos      30
+Nyx         Lethe       25
+Nyx         Erebus      15
+Nyx         Nemesis     10
+Nyx         Bia         5
+Nyx         Polemos     5
+Nyx         Persephone  5
+Nyx         Oizys       5
+
+Polemos     Oneiros     90
+Polemos     Nyx         5
+Polemos     Persephone  5
+Polemos     Lethe       5
+Polemos     Nemesis     5
+Polemos     Bia         5
+Polemos     Erebus      5
+Polemos     Oizys       -20
+
+Bia         Oizys       25
+Bia         Erebus      20
+Bia         Hypnos      20
+Bia         Polemos     15
+Bia         Nemesis     10
+Bia         Nyx         5
+Bia         Persephone  5
+
+Atlas       Pleione     20
+Atlas       Phobetor    20
+Atlas       Hesperus    10
+Atlas       Chronos     10
+Atlas       Calypso     5
+Atlas       Maia        5
+Atlas       Nyx         5
+Atlas       Morpheus    5
+Atlas       Limos       5
+Atlas       Thyche      5
+Atlas       Lethe       5
+Atlas       Oneiros     5
+
+Maia        Hypnos      40
+Maia        Atlas       25
+Maia        Nemesis     5
+Maia        Phobetor    5
+Maia        Pleione     5
+Maia        Calypso     5
+Maia        Hesperus    5
+Maia        Nyx         5
+Maia        Chronos     5
+
+Pleione     Hypnos      40
+Pleione     Atlas       25
+Pleione     Nemesis     10
+Pleione     Calypso     5
+Pleione     Maia        5
+Pleione     Hesperus    5
+Pleione     Nyx         5
+Pleione     Chronos     5
+
+Calypso     Hypnos      40
+Calypso     Atlas       30
+Calypso     Nemesis     10
+Calypso     Pleione     5
+Calypso     Maia        5
+Calypso     Hesperus    5
+Calypso     Nyx         5
+
+Hesperus    Erebus      50
+Hesperus    Hypnos      15
+Hesperus    Atlas       10
+Hesperus    Pleione     5
+Hesperus    Calypso     5
+Hesperus    Maia        5
+Hesperus    Chronos     5
+Hesperus    Nemesis     5
+
+Oneiros     Hypnos      100000
+Oneiros     Oizys       5
+Oneiros     Erebus      5
+Oneiros     Nemesis     5
+Oneiros     Polemos     5
+Oneiros     Nyx         5
+Oneiros     Chronos     5
+Oneiros     Thyche      -99930
+
+Hypnos      Atlas       30
+Hypnos      Chronos     30
+Hypnos      Zelos       5
+Hypnos      Persephone  5
+Hypnos      Deimos      5
+Hypnos      Anteros     5
+Hypnos      Morpheus    5
+Hypnos      Limos       5
+Hypnos      Thyche      5
+Hypnos      Lethe       5
+Hypnos      Oneiros     5
+Hypnos      Eros        -5
+
+Morpheus    Keres       45
+Morpheus    Algos       45
+Morpheus    Atlas       40
+Morpheus    Nemesis     25
+Morpheus    Deimos      5
+Morpheus    Thanatos    5
+Morpheus    Limos       -65
+
+Limos       Hypnos      70
+Limos       Morpheus    60
+Limos       Zelos       5
+Limos       Anteros     5
+Limos       Eros        5
+Limos       Persephone  -45
+
+Phobetor    Hypnos      70
+Phobetor    Atlas       5
+Phobetor    Eros        5
+Phobetor    Chronos     5
+Phobetor    Persephone  5
+Phobetor    Pleione     5
+Phobetor    Maia        5
+
+Lethe       Bia         25
+Lethe       Chronos     25
+Lethe       Oizys       15
+Lethe       Erebus      15
+Lethe       Nemesis     10
+Lethe       Polemos     5
+Lethe       Nyx         5
+
+Chronos     Rhea        25
+Chronos     Mnemosyne   15
+Chronos     Hades       15
+Chronos     Themis      10
+Chronos     Atlas       5
+Chronos     Koios       5
+Chronos     Morpheus    5
+Chronos     Limos       5
+Chronos     Thyche      5
+Chronos     Lethe       5
+Chronos     Oneiros     5
+
+Koios       Chronos     40
+Koios       Hypnos      30
+Koios       Nemesis     5
+Koios       Hades       5
+Koios       Rhea        5
+Koios       Themis      5
+Koios       Mnemosyne   5
+Koios       Atlas       5
+
+Rhea        Chronos     45
+Rhea        Hypnos      35
+Rhea        Themis      5
+Rhea        Hades       5
+Rhea        Koios       5
+Rhea        Mnemosyne   5
+
+Themis      Chronos     45
+Themis      Hypnos      35
+Themis      Rhea        5
+Themis      Hades       5
+Themis      Koios       5
+Themis      Mnemosyne   5
+
+Mnemosyne   Chronos     70
+Mnemosyne   Rhea        10
+Mnemosyne   Themis      5
+Mnemosyne   Koios       5
+Mnemosyne   Acheron     5
+Mnemosyne   Atlas       5
+
+Nemesis     Lyssa       35
+Nemesis     Adrasteia   20
+Nemesis     Atlas       5
+Nemesis     Maia        5
+Nemesis     Calypso     5
+Nemesis     Chronos     5
+Nemesis     Morpheus    5
+Nemesis     Limos       5
+Nemesis     Thyche      5
+Nemesis     Lethe       5
+Nemesis     Oneiros     5
+Nemesis     Hypnos      0
+
+Adrasteia   Lyssa       40
+Adrasteia   Nemesis     35
+Adrasteia   Atlas       5
+Adrasteia   Maia        5
+Adrasteia   Calypso     5
+Adrasteia   Chronos     5
+Adrasteia   Hypnos      5
+
+Lyssa       Hemera      75
+Lyssa       Atlas       5
+Lyssa       Hypnos      5
+Lyssa       Adrasteia   5
+Lyssa       Chronos     5
+Lyssa       Eos         5
+Lyssa       Selene      5
+Lyssa       Nemesis     -5
+
+Hades       Styx        30
+Hades       Acheron     25
+Hades       Nemesis     15
+Hades       Themis      10
+Hades       Chronos     10
+Hades       Koios       5
+Hades       Atlas       5
+
+Styx        Hades       70
+Styx        Nemesis     5
+Styx        Atlas       5
+Styx        Acheron     5
+Styx        Themis      5
+Styx        Chronos     5
+Styx        Koios       5
+
+Acheron     Hades       65
+Acheron     Hypnos      15
+Acheron     Styx        5
+Acheron     Themis      5
+Acheron     Chronos     5
+Acheron     Koios       5
+
+[SHIPS]
+# name      speed   start       capacity    transfer_speed  strategy      max_loadtime
+Hector      0.6     Persephone  230         45              MAX_LOADTIME  1
+Norax       0.2     Zelos       185         60              IMMEDIATE     0
+Patroclus   0.5     Eros        175         30              IMMEDIATE     0
+Achilles    0.3     Anteros     110         30              FULL          0
+Mesthles    0.5     Thanatos    410         80              IMMEDIATE     0
+Ceryx       0.8     Thanatos    275         90              IMMEDIATE     0
+Perseus     0.15    Keres       410         100             IMMEDIATE     0
+Theseus     0.25    Algos       175         45              IMMEDIATE     0
+Odysseus    0.3     Thyche      275         55              IMMEDIATE     0
+Heracles    0.5     Thyche      275         70              IMMEDIATE     0
+Bellerophon 0.5     Ananke      260         85              IMMEDIATE     0
+Troilus     0.2     Hemera      170         40              IMMEDIATE     0
+Oedipus     0.15    Hemera      210         40              MAX_LOADTIME  5
+Ajax        0.45    Morpheus    225         55              IMMEDIATE     0
+Diomedes    0.25    Morpheus    280         70              IMMEDIATE     0
+Nestor      0.15    Morpheus    280         70              IMMEDIATE     0
+Priam       0.5     Erebus      75          25              IMMEDIATE     0
+Aeneas      0.5     Limos       280         70              IMMEDIATE     0
+Jason       0.25    Atlas       355         60              FULL          0
+Orpheus     0.6     Atlas       475         160             IMMEDIATE     0
+Atalanta    0.6     Atlas       595         120             MAX_LOADTIME  3
+Meleager    0.15    Maia        355         70              IMMEDIATE     0
+Cadmus      0.45    Limos       225         55              IMMEDIATE     0
+Telamon     0.4     Calypso     645         160             IMMEDIATE     0
+Peleus      0.4     Hesperus    370         75              IMMEDIATE     0
+Agamemnon   0.4     Oneiros     280         95              IMMEDIATE     0
+Menelaus    0.2     Hypnos      1200        300             FULL          0
+Idomeneus   0.8     Hypnos      1200        400             IMMEDIATE     0
+Teucer      0.5     Morpheus    750         150             MAX_LOADTIME  6
+Philoctetes 0.6     Morpheus    600         200             FULL          0
+Neoptolemus 0.8     Limos       530         130             IMMEDIATE     0
+Sarpedon    0.25    Phobetor    530         90              FULL          0
+Glaucus     0.15    Lethe       705         140             IMMEDIATE     0
+Memnon      0.6     Chronos     680         135             IMMEDIATE     0
+Palamedes   0.45    Chronos     455         75              MAX_LOADTIME  6
+Antilochus  0.6     Chronos     680         135             IMMEDIATE     0
+Machaon     0.5     Morpheus    280         70              FULL          0
+Eurypylus   0.25    Rhea        455         75              IMMEDIATE     0
+Pirithous   0.7     Themis      325         55              IMMEDIATE     0
+Tydeus      0.8     Limos       225         55              IMMEDIATE     0
+Adrastus    0.7     Nemesis     210         40              IMMEDIATE     0
+Amphiaraus  0.4     Nemesis     350         60              IMMEDIATE     0
+Capaneus    0.6     Limos       280         70              MAX_LOADTIME  1
+Polynices   0.6     Morpheus    170         40              IMMEDIATE     0
+Eteocles    0.4     Limos       280         70              IMMEDIATE     0
+Laertes     0.25    Hades       225         40              IMMEDIATE     0
+Telemachus  0.7     Morpheus    280         70              IMMEDIATE     0
+Evander     0.45    Limos       170         40              IMMEDIATE     0

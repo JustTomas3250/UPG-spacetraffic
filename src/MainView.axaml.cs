@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
@@ -10,7 +9,6 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
 using Microsoft.VisualBasic;
@@ -31,7 +29,16 @@ public partial class MainView: UserControl
     private double lastSimulateDelay;   //ukládá hodnotu, za jak dlouho se provede další simulační den (po zastavení a spuštění simulace)
     private double timeSpeed;   //rychlost simulace
     private readonly int frameRate; //počet ms po jaké době se zavolá funkce animace
-    private ProdGraph? graph;   //instance třídy graf
+    private Point offset;   //posunutí celé mapy oproti středu
+    private Point center;   //součet offsetu a Bounds.Center
+    private Point draggedFrom;  //pozice kurzoru odkud se posouvá
+    private bool isDragging;    //true, pokud je myš stisknuta
+    private double initialScale;    //původní zvětšení
+    private double userScale;   //zvětšení podle uživatele (základní 1)
+    private Point mousePosition;    //pozice myši (pro zvětšování ne podle středu, ale podle polohy myši)
+    private double shipSize;    //velikost lodě
+    private Geometry[] scaleBtns = new Geometry[2]; //tlačítka pro škálování mapy
+    private ObjectWindow? selectedObject;   //instance na ObjectWindow pro vybrání objekt (loď nebo těleso)
 
     public MainView()
     {
@@ -41,6 +48,9 @@ public partial class MainView: UserControl
         paused = false;
         timeSpeed = 1000;
         frameRate = 25;
+        offset = new(0, 0);
+        isDragging = false;
+        userScale = 1;
 
         //časovač animace
         lastFrame = Environment.TickCount;
@@ -85,19 +95,25 @@ public partial class MainView: UserControl
             return;
         }
 
-        scale = Math.Min(Bounds.Width / (data.GetMaxOrbitRadius() * 2), Bounds.Height / (data.GetMaxOrbitRadius() * 2));
+        initialScale = Math.Min(Bounds.Width / (data.GetMaxOrbitRadius() * 2), Bounds.Height / (data.GetMaxOrbitRadius() * 2));
+
+        scale = initialScale * userScale;
 
         textSize = Math.Min(Bounds.Width, Bounds.Height) / 50;
         if (textSize < 8) textSize = 8;
         if (textSize > 10000) return;
 
-        context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
+        center = Bounds.Center + offset;
 
-        DrawTime(context);
+        shipSize = scale / 10;
+
+        context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
 
         DrawTrajectories(context);
 
         DrawAstroBodies(context);
+
+        DrawShipTrajectory(context);
 
         DrawSpaceShips(context);
 
@@ -111,50 +127,147 @@ public partial class MainView: UserControl
             DrawInfoWindowShips(context, s);
         }
 
-        DrawGraph(context);
+        DrawSelectedInfo(context);
+
+        DrawTime(context);
     }
 
-    //EventListener pro mačkání tlačítek
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
 
+        Point pos = e.GetPosition(this);
+
         for (int i = 0; i < timeBtns.Length; i++)
         {
-            if (timeBtns[i].FillContains(e.GetPosition(this)))
+            if (timeBtns[i].FillContains(pos))
             {
                 HandleTimeBtns(i);
                 return;
             }
         }
-        
-        if (graph != null)
+
+        for (int i = 0; i < scaleBtns.Length; i++)
         {
-            Geometry? g = graph.GetCloseBtn();
-            if (g != null && g.FillContains(e.GetPosition(this)))
+            if (scaleBtns[i].FillContains(pos))
             {
-                graph = null;
+                ChangeUserScale(1.1 - (i / 5.0));
+                return;
+            }
+        }
+        
+        if (selectedObject != null)
+        {
+            Geometry? g = selectedObject.GetCloseBtn();
+            if (g != null && g.FillContains(pos))
+            {
+                selectedObject = null;
+                return;
+            }
+        }
+
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            if (s.GetGeometry().FillContains(pos))
+            {
+                selectedObject = new(s);
                 return;
             }
         }
 
         foreach (AstroBody b in data.GetBodies())
         {
-            if (b.GetGeometry().FillContains(e.GetPosition(this)))
+            if (b.GetGeometry().FillContains(pos))
             {
-                HandleAstroBodyClick(b);
+                if (b.WithoutProducts()) break;
+
+                selectedObject = new ObjectWindow(b, date);
                 return;
             }
         }
 
+        draggedFrom = e.GetPosition(this);
+        isDragging = true;
+    }
 
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+
+        mousePosition = e.GetPosition(this);
+
+        double w = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Width) / 2;
+        double h = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Height) / 2;
+
+        if (isDragging)
+        {
+            if (offset.X > w)
+                offset = new(w, offset.Y);
+            else if (offset.X < -w)
+                offset = new(-w, offset.Y);
+            else if (offset.Y > h)
+                offset = new(offset.X, h);
+            else if (offset.Y < -h)
+                offset = new(offset.X, -h);
+
+            offset += mousePosition - draggedFrom;
+            draggedFrom = mousePosition;
+        }
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
 
-        Console.WriteLine(e.GetPosition(this));
+        isDragging = false;
+    }
+
+    public void KeyPressed(KeyEventArgs e)
+    {
+        if (e.KeySymbol == null) return;
+
+        if (e.KeySymbol.Equals("+"))    //zvětšení mapy
+        {
+            ChangeUserScale(1.1);
+        }
+        else if (e.KeySymbol.Equals("-"))   //zmenšení mapy
+        {
+            ChangeUserScale(0.9);
+        }
+        else if (e.Key == Key.R)    //reset zvětšení a polohy
+        {
+            userScale = 1;
+            offset = new(0, 0);
+        }
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+
+        ChangeUserScale(e.Delta.Y / 4 + 1);
+    }
+
+    //mění zvětšení aplikace a posouvá offset, aby se nezvětšovalo podle středu
+    private void ChangeUserScale(double val)
+    {
+        double oldUserScale = userScale;
+        userScale *= val;
+
+        if (userScale > 20)
+        {
+            userScale = 20;
+        }
+        if (userScale < 0.1)
+        {
+            userScale = 0.1;
+        }
+
+        var m = mousePosition - Bounds.Center;
+
+        double k = userScale / oldUserScale;
+
+        offset = m - (m - offset) * k;
     }
 
     //Akce po zmáčknutí tlačítek pro změnu času
@@ -219,13 +332,6 @@ public partial class MainView: UserControl
         }
     }
 
-    private void HandleAstroBodyClick(AstroBody b)
-    {
-        if (b.WithoutProducts()) return;
-
-        graph = new ProdGraph(b, date);
-    }
-
     //Vypíše error na obrazovku
     private void PrintError(DrawingContext context)
     {
@@ -244,7 +350,10 @@ public partial class MainView: UserControl
     //Každých 50 ms posune lodě a tělesa
     private void Animate()
     {
-        if (paused) return;
+        if (paused) {
+            InvalidateVisual();
+            return;
+        }
 
         int tc = Environment.TickCount;
         double elapsed = (tc - lastFrame) / timeSpeed;
@@ -293,7 +402,7 @@ public partial class MainView: UserControl
             }
         }
 
-        graph?.AddWarehouse();
+        selectedObject?.AddItemsToGraph();
     }
 
     //vykresluje datum, rychlost simulace a tlačítka pro ovládání času
@@ -323,31 +432,44 @@ public partial class MainView: UserControl
             Brushes.White
         );
 
-        Point endWindow = new(Math.Max(dateText.Width, timeText.Width) + 15, dateText.Height + 5 + timeText.Height);
-
-        DrawInfoWindowOutline(context, new Point(5, 5), endWindow, 0);
-
-        context.DrawText(dateText, new Point(10, 5));
-        context.DrawText(timeText, new Point(10, dateText.Height));
-
         double btnHeight = dateText.Height + timeText.Height;
         double btnR = textSize;
         double space = dateText.Width / 5.0;
+
+        DrawInfoWindowOutline(
+            context, 
+            new(5, 5), 
+            new(
+                Math.Max(dateText.Width, timeText.Width) + 15,
+                dateText.Height + 5 + timeText.Height + btnR * 4
+            ), 
+            0
+        );
+
+        context.DrawText(dateText, new Point(10, 5));
+        context.DrawText(timeText, new Point(10, dateText.Height));
 
         timeBtns = new Geometry[5];
 
         for (int i = 0; i < timeBtns.Length; i++)
         {
-            timeBtns[i] = new EllipseGeometry(new Rect(space * i + 5, btnHeight + btnR, btnR * 2, btnR * 2));
+            timeBtns[i] = new EllipseGeometry(new Rect(space * i + 10, btnHeight, btnR * 2, btnR * 2));
             //context.DrawGeometry(Brushes.Red, null, timeBtns[i]);
-            Shapes.DrawTimeButtons(context, btnR * 2, new Point(space * i + 10 + btnR, btnHeight + btnR * 2), i, paused, Brushes.White, Brushes.Gray);
+            Shapes.DrawTimeButtons(context, btnR * 2, new Point(space * i + 10 + btnR, btnHeight + btnR), i, paused, Brushes.White, Brushes.Gray);
         }
+
+        scaleBtns[0] = new EllipseGeometry(new Rect(10, btnHeight + 2 * btnR, 2 * btnR, 2 * btnR));
+        //context.DrawGeometry(Brushes.Red, null, scaleBtns[0]);
+        Shapes.DrawPlus(context, btnR * 2, new(btnR + 10, btnHeight + 3 * btnR), Brushes.White);
+
+        scaleBtns[1] = new EllipseGeometry(new Rect(10 + space, btnHeight + 2 * btnR, 2 * btnR, 2 * btnR));
+        //context.DrawGeometry(Brushes.Red, null, scaleBtns[1]);
+        Shapes.DrawMinus(context, btnR * 2, new(btnR + 10 + space, btnHeight + 3 * btnR), Brushes.White);
     }
 
     //vykresluje trajektorie planet
     private void DrawTrajectories(DrawingContext context)
     {
-        var center = Bounds.Center;
         Pen dashed = new(new SolidColorBrush(Color.FromArgb(50, 200, 200, 200)), 2, DashStyle.Dash);
 
         foreach (AstroBody b in data.GetBodies())
@@ -372,8 +494,6 @@ public partial class MainView: UserControl
     private void DrawAstroBodies(DrawingContext context)
     {
         if (data.GetBodies() == null) return;
-
-        var center = Bounds.Center;
 
         IBrush brush;
 
@@ -402,7 +522,7 @@ public partial class MainView: UserControl
             {
                 brush = new RadialGradientBrush()
                 {
-                    Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
+                    Center = new RelativePoint(b.pos.X * scale + center.X, b.pos.Y * scale + center.Y, RelativeUnit.Absolute),
                     RadiusX = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
                     RadiusY = new RelativeScalar(b.GetSize() * scale, RelativeUnit.Absolute),
                     GradientStops =
@@ -415,7 +535,7 @@ public partial class MainView: UserControl
 
                 var brushHalo = new RadialGradientBrush()
                 {
-                    Center = new RelativePoint(b.pos.X * scale + Bounds.Center.X, b.pos.Y * scale + Bounds.Center.Y, RelativeUnit.Absolute),
+                    Center = new RelativePoint(b.pos.X * scale + center.X, b.pos.Y * scale + center.Y, RelativeUnit.Absolute),
                     RadiusX = new RelativeScalar(b.GetSize() * scale * 2, RelativeUnit.Absolute),
                     RadiusY = new RelativeScalar(b.GetSize() * scale * 2, RelativeUnit.Absolute),
                     GradientStops =
@@ -478,14 +598,35 @@ public partial class MainView: UserControl
         }
     }
 
+    //vykreslení trajektorie lodi (pokud je vybrána)
+    private void DrawShipTrajectory(DrawingContext context)
+    {
+        if (selectedObject == null || !selectedObject.HasSpaceShip() || selectedObject.GetSpaceShip().docked) return;
+
+        IBrush c = new SolidColorBrush(new Color(170, 255, 0, 0));
+
+        var s = selectedObject.GetSpaceShip();
+
+        context.DrawLine(
+            new Pen(c, 2, DashStyle.Dash),
+            s.pos * scale + center,
+            s.GetEnd().pos * scale + center
+        );
+
+        context.DrawLine(
+            new Pen(c, 2),
+            s.GetStartPos() * scale + center,
+            s.pos * scale + center
+        );
+    }
+
     //vykresluje vesmírné lodě
     private void DrawSpaceShips(DrawingContext context)
     {
         if (data.GetSpaceShips() == null) return;
 
-        double shipSize = scale / 5;
-
-        var center = Bounds.Center;
+        if (shipSize < 1)
+            shipSize = 1;
 
         foreach (SpaceShip s in data.GetSpaceShips())
         {
@@ -500,7 +641,12 @@ public partial class MainView: UserControl
                 );
             }
 
-            Shapes.DrawShip1(context, shipSize, s.pos * scale + center, Brushes.White, s.GetDirection());
+            var shipCenter = s.pos * scale + center;
+            double circleSize = shipSize * Math.Sqrt(2);
+
+            s.SetGeometry(new EllipseGeometry(new Rect(shipCenter.X - circleSize / 2.0, shipCenter.Y - circleSize / 2.0, circleSize, circleSize)));
+            //context.DrawGeometry(Brushes.Red, null, s.GetGeometry());
+            Shapes.DrawShip(context, shipSize, shipCenter, Brushes.White, s.GetDirection(), s.ShipType());
         }
     }
 
@@ -525,8 +671,6 @@ public partial class MainView: UserControl
     //vykresluje info okna vesmírným tělesům
     private void DrawInfoWindowBodies(DrawingContext context, AstroBody b)
     {
-        var center = Bounds.Center;
-
         double maxWidth;
         double margin = textSize / 5;
 
@@ -541,14 +685,15 @@ public partial class MainView: UserControl
 
         double barwidth = height / 5;
 
-        double pointLenght = b.GetSize() / Math.Sqrt(2) + 0.5;
-        Point windowLD = new((b.pos.X - pointLenght) * scale + center.X - maxWidth - barwidth, (b.pos.Y - pointLenght) * scale + center.Y);
+        double pointLenght = b.GetSize() / Math.Sqrt(2);
+        double lineSIze = textSize;
+        Point windowLD = new((b.pos.X - pointLenght) * scale + center.X - maxWidth - barwidth - lineSIze, (b.pos.Y - pointLenght) * scale + center.Y - lineSIze);
 
-        windowLD = TestWindowBounds(
+        /*windowLD = TestWindowBounds(
                         windowLD, 
                         maxWidth, 
                         height
-                    );
+                    );*/
 
         if (!b.WithoutProducts())
             DrawWhBar(
@@ -578,12 +723,12 @@ public partial class MainView: UserControl
     //vykresluje info okna lodím
     private void DrawInfoWindowShips(DrawingContext context, SpaceShip s)
     {
-        var center = Bounds.Center;
-
         double maxWidth;
         double margin = textSize / 5;
 
-        Point windowLD = new((s.pos.X + 0.5) * scale + center.X, (s.pos.Y - 0.5) * scale + center.Y);
+        double pointLenght = shipSize / Math.Sqrt(2);
+        double lineSIze = textSize;
+        Point windowLD = new(s.pos.X * scale + center.X + lineSIze + pointLenght, s.pos.Y * scale + center.Y - lineSIze - pointLenght);
 
         var name = PrepareName(s.GetName(), textSize, Brushes.White);
         maxWidth = name.Width;
@@ -608,11 +753,11 @@ public partial class MainView: UserControl
         
         double height = name.Height + whStr.Height + dockedStr.Height;
 
-        windowLD = TestWindowBounds(
+        /*windowLD = TestWindowBounds(
                         windowLD, 
                         maxWidth + height / 5, 
                         height
-                    );
+                    );*/
 
         double barwidth = height / 5;
 
@@ -648,7 +793,7 @@ public partial class MainView: UserControl
     }
 
     //pokud je info okno mimo okno aplikace, posune ho aby bylo vidět
-    private Point TestWindowBounds(Point wLD, double w, double h)
+    /*private Point TestWindowBounds(Point wLD, double w, double h)
     {
         double rx = wLD.X;
         double ry = wLD.Y;
@@ -668,7 +813,7 @@ public partial class MainView: UserControl
         }
 
         return new Point(rx, ry);
-    }
+    }*/
 
     //vykreslí pozadí, ohraničení info okna a čáru z objektu
     private void DrawInfoWindowOutline(DrawingContext context, Point windowFrom, Point windowTo, double barwidth)
@@ -756,15 +901,15 @@ public partial class MainView: UserControl
     }
 
     //vykresluje okno grafu
-    private void DrawGraph(DrawingContext context)
+    private void DrawSelectedInfo(DrawingContext context)
     {
-        if (graph == null) return;
+        if (selectedObject == null) return;
 
         double width = textSize * 18;
         Point topLeft = new(Bounds.Width - width - 5, 5);
 
         var name = new FormattedText(
-            graph.GetBodyName(),
+            selectedObject.GetName(),
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             Typeface.Default,
@@ -788,19 +933,6 @@ public partial class MainView: UserControl
             Brushes.White
         );
             
-        graph.SetCloseBtn(new EllipseGeometry(new Rect(topLeft, new Point(topLeft.X + closeSize, topLeft.Y + closeSize))));
-
-        double padding = textSize;
-        DrawGraphBase(context, width - padding, new Point(topLeft.X + padding / 2, topLeft.Y + name.Height * 2));
-    }
-
-    //vykresluje graf
-    private void DrawGraphBase(DrawingContext context, double width, Point position)
-    {
-        var penPivot = new Pen(Brushes.White, 2);
-
-        double height = 0.75 * width;
-
-        context.DrawRectangle(penPivot, new Rect(position, new Point(position.X + width, position.Y + height)));
+        selectedObject.SetCloseBtn(new EllipseGeometry(new Rect(topLeft, new Point(topLeft.X + closeSize, topLeft.Y + closeSize))));
     }
 }

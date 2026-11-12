@@ -2,10 +2,6 @@
     - Zlepšete `vizuální reprezentaci transportních lodí` pomocí vlastní vektorové kresby
     - Rozlište různé typy lodí (tvarem a případně i barvou) podle jejich `parametrů speed a capacity`.
 
-- Graf více vesmírných těles `3 body`
-    - Možnost zobrazovat časový průběh počtu jednotek k přepravě `pro více vesmírných těles`.
-    - Umožněte uživateli `přidávat i odebírat` vesmírná tělesa z výběru pro graf.
-
 - Graf transportu `3 body`
     - Přidejte `graf časového průběhu naložení transportní lodě` (od okamžiku výběru lodě)
     - `vizuálně odlište časové úseky` pohybu lodi od časových úseků pro vykládku a nakládku
@@ -14,12 +10,16 @@
 - Ukládání a načítání stavu `3 body`
     - Umožněte uživateli `uložit aktuální stav scénáře` do souboru a opět ho načíst.
 
-- Zvětšení a posun `3 body`
+- Jednoduchý editor parametrů lodí a vesmírných těles `3 body`
+    - Umožněte uživateli měnit `klíčové parametry` lodí (zejména speed, capacity a transfer_speed) a vesmírných těles (warehouse, prod_min a prod_max) relativně k jejich výchozím hodnotám (např. na diskrétní škále %).
+
+- <mark>Zvětšení a posun 3 body</mark>
     - Do okna s vizualizací přidejte prvky pro `zvětšení/zmenšení vizualizace` mapy s pohledem shora
     - `umožněte pohyb` (pan) ve zvětšené vizualizaci `tažením myší` (stisknutím pravého tlačítka).
 
-- Jednoduchý editor parametrů lodí a vesmírných těles `3 body`
-    - Umožněte uživateli měnit `klíčové parametry` lodí (zejména speed, capacity a transfer_speed) a vesmírných těles (warehouse, prod_min a prod_max) relativně k jejich výchozím hodnotám (např. na diskrétní škále %).
+- Graf více vesmírných těles `3 body`
+    - Možnost zobrazovat časový průběh počtu jednotek k přepravě `pro více vesmírných těles`.
+    - Umožněte uživateli `přidávat i odebírat` vesmírná tělesa z výběru pro graf.
 
 - Historie stavu dopravní sítě `3 body`
     - Rozšiřte aplikaci tak, aby grafy `nezobrazovaly stav od okamžiku kliknutí` (výběru) objektu, `ale od počátku simulace`.

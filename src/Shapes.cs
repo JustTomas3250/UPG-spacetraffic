@@ -30,7 +30,7 @@ public class Shapes
         return geometry;
     }
 
-    //vykresluje šipku nahoru
+    //vykresluje šipku nahoru (pro nakládání lodě)
     public static void DrawArrowUp(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [0.4, 0.8, 0.6, 0.6, 0.2, 0.2, 0];
@@ -41,7 +41,7 @@ public class Shapes
         context.DrawGeometry(brush, null, geometry);
     }
 
-    //vykresluje šipku dolů
+    //vykresluje šipku dolů (pro vykládání lodě)
     public static void DrawArrowDown(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [0.4, 0.8, 0.6, 0.6, 0.2, 0.2, 0];
@@ -52,13 +52,19 @@ public class Shapes
         context.DrawGeometry(brush, null, geometry);
     }
 
-    //vykresluje 1. typ lodě
-    public static void DrawShip1(DrawingContext context, double scale, Point position, IBrush brush, double angle)
+    //vykresluje lodě
+    public static void DrawShip(DrawingContext context, double scale, Point position, IBrush brush, double angle, int shipNum)
     {
-        double[] px = [0, 0.5, 0, -0.5];
-        double[] py = [0.5, -0.5, -0.25, -0.5];
+        double[][] px = [
+            [0, 0.5, 0, -0.5],  //šipka
+            [0.05, 0.1, 0.1, 0.2, 0.2, 0.3, 0.3, 0.2, 0.2, 0.1, 0.1, 0.25, -0.25, -0.1, -0.1, -0.2, -0.2, -0.3, -0.3, -0.2, -0.2, -0.1, -0.1, -0.05] //obdélník
+        ];
+        double[][] py = [
+            [0.5, -0.5, -0.25, -0.5],   //šipka
+            [0.5, 0.4, 0, 0, 0.1, 0.1, -0.1, -0.1, -0.02, -0.02, -0.35, -0.5, -0.5, -0.35, -0.02, -0.02, -0.1, -0.1, 0.1, 0.1, 0, 0, 0.4, 0.5]  //obdélník
+        ];
 
-        var geometry = PrepareGeometry(px, py, scale, position);
+        var geometry = PrepareGeometry(px[shipNum], py[shipNum], scale, position);
 
         geometry.Transform = new RotateTransform(angle, position.X, position.Y);
 
@@ -106,10 +112,33 @@ public class Shapes
         }
     }
 
+    //vykresluje křížek (pro zavírání)
     public static void DrawCross(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [-0.4, -0.3, 0, 0.3, 0.4, 0.1, 0.4, 0.3, 0, -0.3, -0.4, -0.1];
         double[] py = [0.3, 0.4, 0.1, 0.4, 0.3, 0, -0.3, -0.4, -0.1, -0.4, -0.3, 0];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
+
+    //vykresluje + symbol (pro zvětšení)
+    public static void DrawPlus(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [-0.1, 0.1, 0.1, 0.4, 0.4, 0.1, 0.1, -0.1, -0.1, -0.4, -0.4, -0.1];
+        double[] py = [0.4, 0.4, 0.1, 0.1, -0.1, -0.1, -0.4, -0.4, -0.1, -0.1, 0.1, 0.1];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
+
+    //vykresluje - symbol (pro zvětšení)
+    public static void DrawMinus(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [-0.4, 0.4, 0.4, -0.4];
+        double[] py = [0.1, 0.1, -0.1, -0.1];
 
         var geometry = PrepareGeometry(px, py, scale, position);
 

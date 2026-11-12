@@ -28,6 +28,8 @@ public class SpaceShip
     private int countDaysTraveled;  //celkový počet dní, který potrvá lodi dotat se do cíle
     private double routeDays;   //počet dní, které již loď cestuje
     private double orbitRadius; //vzdálenost od tělesa, které loď obíhá
+    private Geometry geometry;  //geometrie kruhu kolem lodě (pro lehčí vybrání lodě)
+    private Point startPos; //pozice, odkud loď vzlétla na cestu
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -50,6 +52,7 @@ public class SpaceShip
         countDaysTraveled = 0;
         routeDays = 0;
         orbitRadius = start.GetSize() * 1.5;
+        geometry = new EllipseGeometry();
     }
 
     public string GetName()
@@ -80,6 +83,16 @@ public class SpaceShip
     public AstroBody GetEnd()
     {
         return end;
+    }
+
+    public Geometry GetGeometry()
+    {
+        return geometry;
+    }
+
+    public Point GetStartPos()
+    {
+        return startPos;
     }
 
     //string pro info okno
@@ -119,6 +132,11 @@ public class SpaceShip
     public void SetPosition(double x, double y)
     {
         pos = new Point(x, y);
+    }
+
+    public void SetGeometry(Geometry g)
+    {
+        geometry = g;
     }
 
     //akce lodi volané každý simulační den
@@ -258,6 +276,8 @@ public class SpaceShip
         Vector v = posAfterTime - pos;
         transitVector = v.Normalize();
 
+        startPos = new(pos.X, pos.Y);
+
         if (routeDays < 1)
             DockShip();
     }
@@ -301,6 +321,14 @@ public class SpaceShip
         {
             pos += new Point(speed * transitVector.X, speed * transitVector.Y);
         }
+    }
+
+    //vrací číslo uvádějící index typu lodě (tvaru lodě)
+    public int ShipType()
+    {
+        if (strategy.Equals("immediate"))
+            return 0;
+        return 1;
     }
 
     public override string ToString()
