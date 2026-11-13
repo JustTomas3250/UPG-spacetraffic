@@ -4,41 +4,39 @@ using System.Globalization;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Platform;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Skia;
 using Avalonia.Threading;
-using Microsoft.VisualBasic;
 
 namespace SpaceTraffic;
 
 public partial class MainView: UserControl
 {
-    private DateTime date = new(2026, 9, 21);   //datum od 21. 9. 2026
     private Data data = null!;  //data načtená ze scénáře (obsahuje všechny instance vesmírných těles, lodí a destinací)
-    private double scale;   //násobič velikosti všech objektů
-    private double textSize;    //základní velikost textu
+    private string error;   //komentář možných errorů
+    private bool paused;    //zda je simulace pozastavena
+    private double shipSize;    //velikost lodě
+    private ObjectWindow? selectedObject;   //instance na ObjectWindow pro vybrání objekt (loď nebo těleso)
+    private DateTime date = new(2026, 9, 21);   //datum od 21. 9. 2026
+
     private int lastFrame;  //pomocná proměnná pro správné vykreslování animace
     private double lastSimulate;    //pomocná proměnná pro správné vykreslování siulace
-    private string error;   //komentář možných errorů
-    private Geometry[] timeBtns = new Geometry[5];  //pole 5 tlačítek pro změnu času
-    private bool paused;    //zda je simulace pozastavena
     private double lastSimulateDelay;   //ukládá hodnotu, za jak dlouho se provede další simulační den (po zastavení a spuštění simulace)
     private double timeSpeed;   //rychlost simulace
     private readonly int frameRate; //počet ms po jaké době se zavolá funkce animace
+
+    private Geometry[] timeBtns = new Geometry[5];  //pole 5 tlačítek pro změnu času
+    private Geometry[] scaleBtns = new Geometry[2]; //tlačítka pro škálování mapy
+
+    private double scale;   //násobič velikosti všech objektů
+    private double textSize;    //základní velikost textu    
     private Point offset;   //posunutí celé mapy oproti středu
-    private Point center;   //součet offsetu a Bounds.Center
     private Point draggedFrom;  //pozice kurzoru odkud se posouvá
     private bool isDragging;    //true, pokud je myš stisknuta
     private double initialScale;    //původní zvětšení
     private double userScale;   //zvětšení podle uživatele (základní 1)
-    private Point mousePosition;    //pozice myši (pro zvětšování ne podle středu, ale podle polohy myši)
-    private double shipSize;    //velikost lodě
-    private Geometry[] scaleBtns = new Geometry[2]; //tlačítka pro škálování mapy
-    private ObjectWindow? selectedObject;   //instance na ObjectWindow pro vybrání objekt (loď nebo těleso)
+    private Point center;   //součet offsetu a Bounds.Center
+    private bool isFollowing;   //true, pokud uživatel pronásleduje objekt
 
     public MainView()
     {
@@ -51,6 +49,7 @@ public partial class MainView: UserControl
         offset = new(0, 0);
         isDragging = false;
         userScale = 1;
+        isFollowing = false;
 
         //časovač animace
         lastFrame = Environment.TickCount;
@@ -158,11 +157,32 @@ public partial class MainView: UserControl
         
         if (selectedObject != null)
         {
-            Geometry? g = selectedObject.GetCloseBtn();
-            if (g != null && g.FillContains(pos))
+            Geometry? gs = selectedObject.GetCloseBtn();
+            if (gs != null && gs.FillContains(pos))
             {
                 selectedObject = null;
                 return;
+            }
+
+            Geometry? gf = selectedObject.GetFollowBtn();
+            if (gf != null && gf.FillContains(pos))
+            {
+                isFollowing = !isFollowing;
+                return;
+            }
+
+            for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
+            {
+                if (selectedObject.paramsBtns[i][0].FillContains(pos))
+                {
+                    selectedObject.ChangeParam(i, Math.Sqrt(2));
+                    return;
+                }
+                if (selectedObject.paramsBtns[i][1].FillContains(pos))
+                {
+                    selectedObject.ChangeParam(i, 1 / Math.Sqrt(2));
+                    return;
+                }
             }
         }
 
@@ -171,6 +191,7 @@ public partial class MainView: UserControl
             if (s.GetGeometry().FillContains(pos))
             {
                 selectedObject = new(s);
+                isFollowing = true;
                 return;
             }
         }
@@ -182,10 +203,12 @@ public partial class MainView: UserControl
                 if (b.WithoutProducts()) break;
 
                 selectedObject = new ObjectWindow(b, date);
+                isFollowing = true;
                 return;
             }
         }
 
+        isFollowing = false;
         draggedFrom = e.GetPosition(this);
         isDragging = true;
     }
@@ -194,13 +217,11 @@ public partial class MainView: UserControl
     {
         base.OnPointerMoved(e);
 
-        mousePosition = e.GetPosition(this);
-
-        double w = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Width) / 2;
-        double h = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Height) / 2;
-
         if (isDragging)
         {
+            double w = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Width) / 2;
+            double h = (scale * data.GetMaxOrbitRadius() * 2 + Bounds.Height) / 2;
+
             if (offset.X > w)
                 offset = new(w, offset.Y);
             else if (offset.X < -w)
@@ -210,8 +231,8 @@ public partial class MainView: UserControl
             else if (offset.Y < -h)
                 offset = new(offset.X, -h);
 
-            offset += mousePosition - draggedFrom;
-            draggedFrom = mousePosition;
+            offset += e.GetPosition(this) - draggedFrom;
+            draggedFrom = e.GetPosition(this);
         }
     }
 
@@ -238,6 +259,7 @@ public partial class MainView: UserControl
         {
             userScale = 1;
             offset = new(0, 0);
+            isFollowing = false;
         }
     }
 
@@ -263,11 +285,7 @@ public partial class MainView: UserControl
             userScale = 0.1;
         }
 
-        var m = mousePosition - Bounds.Center;
-
-        double k = userScale / oldUserScale;
-
-        offset = m - (m - offset) * k;
+        offset *= userScale / oldUserScale;
     }
 
     //Akce po zmáčknutí tlačítek pro změnu času
@@ -306,7 +324,6 @@ public partial class MainView: UserControl
                 double lsTemp = lastSimulate;
                 lastSimulate = Environment.TickCount - lastSimulateDelay;
                 lastSimulateDelay = Environment.TickCount - lsTemp;
-                InvalidateVisual();
                 break;
             case 3: //zrychlit čas
                 if (paused) break;
@@ -335,14 +352,7 @@ public partial class MainView: UserControl
     //Vypíše error na obrazovku
     private void PrintError(DrawingContext context)
     {
-        var err = new FormattedText(
-            error,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            20,
-            Brushes.Red
-        );
+        var err = NewText(error, 20, Brushes.Red);
 
         context.DrawText(err, new Point(Bounds.Center.X - err.Width / 2, Bounds.Center.Y - err.Height / 2));
     }
@@ -350,6 +360,11 @@ public partial class MainView: UserControl
     //Každých 50 ms posune lodě a tělesa
     private void Animate()
     {
+        if (selectedObject != null && isFollowing)
+        {
+            offset = -selectedObject.GetPosition() * initialScale * userScale;
+        }
+
         if (paused) {
             InvalidateVisual();
             return;
@@ -408,14 +423,7 @@ public partial class MainView: UserControl
     //vykresluje datum, rychlost simulace a tlačítka pro ovládání času
     private void DrawTime(DrawingContext context)
     {
-        var dateText = new FormattedText(
-            date.GetDateTimeFormats()[0],
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            textSize * 2,
-            Brushes.White
-        );
+        var dateText = NewText(date.GetDateTimeFormats()[0], textSize * 2);
 
         string tst = Math.Round(timeSpeed / 1000, 2).ToString();
         string timeStr = "1 simulation day = " + tst + " second";
@@ -423,14 +431,7 @@ public partial class MainView: UserControl
         if (paused)
             timeStr = "Paused";
 
-        var timeText = new FormattedText(
-            timeStr,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            textSize / 1.3,
-            Brushes.White
-        );
+        var timeText = NewText(timeStr, textSize / 1.3);
 
         double btnHeight = dateText.Height + timeText.Height;
         double btnR = textSize;
@@ -674,10 +675,10 @@ public partial class MainView: UserControl
         double maxWidth;
         double margin = textSize / 5;
 
-        var name = PrepareName(b.GetName(), textSize, Brushes.White);
+        var name = NewText(b.GetName(), textSize);
         maxWidth = name.Width;
 
-        var whStr = PrepareWhStr(b.GetWarehouseStr(), textSize * 0.75);
+        var whStr = NewText(b.GetWarehouseStr(), textSize * 0.75);
 
         if (whStr.Width > maxWidth) maxWidth = whStr.Width;
 
@@ -730,21 +731,14 @@ public partial class MainView: UserControl
         double lineSIze = textSize;
         Point windowLD = new(s.pos.X * scale + center.X + lineSIze + pointLenght, s.pos.Y * scale + center.Y - lineSIze - pointLenght);
 
-        var name = PrepareName(s.GetName(), textSize, Brushes.White);
+        var name = NewText(s.GetName(), textSize);
         maxWidth = name.Width;
 
-        var whStr = PrepareWhStr(s.GetItemsStr(), textSize * 0.75);
+        var whStr = NewText(s.GetItemsStr(), textSize * 0.75);
 
         if (whStr.Width > maxWidth) maxWidth = whStr.Width;
 
-        var dockedStr = new FormattedText(
-                                s.GetDocedString(),
-                                CultureInfo.CurrentCulture,
-                                FlowDirection.LeftToRight,
-                                Typeface.Default,
-                                textSize * 0.75,
-                                Brushes.White
-                            );
+        var dockedStr = NewText(s.GetDocedString(), textSize * 0.75);
 
         if (s.docked && dockedStr.Width + dockedStr.Height > maxWidth)
             maxWidth = dockedStr.Width + dockedStr.Height;
@@ -753,11 +747,7 @@ public partial class MainView: UserControl
         
         double height = name.Height + whStr.Height + dockedStr.Height;
 
-        /*windowLD = TestWindowBounds(
-                        windowLD, 
-                        maxWidth + height / 5, 
-                        height
-                    );*/
+        /*windowLD = TestWindowBounds(windowLD, maxWidth + height / 5, height);*/
 
         double barwidth = height / 5;
 
@@ -840,32 +830,6 @@ public partial class MainView: UserControl
         DrawInfoWindowOutline(context, windowFrom, windowTo, barwidth);
     }
 
-    //připraví jméno objektu pro vykreslení
-    private FormattedText PrepareName(string name, double width, IBrush brush)
-    {
-        return new FormattedText(
-            name,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            width,
-            brush
-        );
-    }
-
-    //připraví zlomek počtu jednotek pro vykreslení
-    private FormattedText PrepareWhStr(string str, double width)
-    {
-        return new FormattedText(
-            str,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            width,
-            Brushes.White
-        );
-    }
-
     //vykresluje teploměr počtu jednotek
     private void DrawWhBar(DrawingContext context, Point barFrom, Point barTo, double fraction)
     {
@@ -900,7 +864,7 @@ public partial class MainView: UserControl
         );
     }
 
-    //vykresluje okno grafu
+    //vykresluje info vybraného objektu
     private void DrawSelectedInfo(DrawingContext context)
     {
         if (selectedObject == null) return;
@@ -908,31 +872,110 @@ public partial class MainView: UserControl
         double width = textSize * 18;
         Point topLeft = new(Bounds.Width - width - 5, 5);
 
-        var name = new FormattedText(
-            selectedObject.GetName(),
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            textSize,
-            Brushes.White
-        );
+        //vytvoření textů
+
+        var name = NewText(selectedObject.GetName(), textSize * 1.5);
+
+        List<FormattedText> texts = [];
+
+        texts.Add(NewText("Following:", textSize));
+
+        if (selectedObject.HasSpaceShip())
+        {
+            SpaceShip s = selectedObject.GetSpaceShip();
+
+            if (!s.docked)
+            {
+                texts.Add(NewText("Destination: " + s.GetEnd().GetName(), textSize));
+                texts.Add(NewText("ETA: " + date.AddDays(s.ETA()).GetDateTimeFormats()[0], textSize));
+            }
+            else
+            {
+                texts.Add(NewText(s.loading ? "Loading" : "Unloading", textSize));
+                texts.Add(NewText("On planet: " + s.GetStart().GetName(), textSize));
+            }
+
+            texts.Add(NewText("Speed: " + Math.Round(s.GetSpeed(), 2), textSize));
+            texts.Add(NewText("Capacity: " + s.GetCapacity(), textSize));
+            texts.Add(NewText("Transfer speed: " + s.GetTransferSpeed(), textSize));
+        }
+
+        //nakreslení pozadí + zavírání
 
         DrawInfoWindowOutline(context, topLeft, new Point(topLeft.X + width, topLeft.Y + name.Height + width), 0);
 
-        context.DrawText(name, new Point(topLeft.X + (width - name.Width) / 2, topLeft.Y + name.Height / 2));
-
         double closeSize = textSize * 2;
 
-        Shapes.DrawCross(
-            context,
-            closeSize, 
-            new Point(
-                topLeft.X + closeSize / 2, 
-                topLeft.Y + closeSize / 2
-            ),
-            Brushes.White
-        );
+        Shapes.DrawCross(context, closeSize, new Point(topLeft.X + closeSize / 2, topLeft.Y + closeSize / 2),Brushes.White);
             
         selectedObject.SetCloseBtn(new EllipseGeometry(new Rect(topLeft, new Point(topLeft.X + closeSize, topLeft.Y + closeSize))));
+
+        //vykreslení textů
+
+        context.DrawText(name, new Point(topLeft.X + (width - name.Width) / 2, topLeft.Y));
+
+        double currentHeight = topLeft.Y + name.Height;
+        double padding = 10;
+
+        foreach (FormattedText ft in texts)
+        {
+            context.DrawText(ft, new Point(topLeft.X + padding, currentHeight));
+            currentHeight += ft.Height;
+        }
+
+        Point tempPoint = new(topLeft.X + padding + texts[0].Width + 10, topLeft.Y + name.Height);
+        Geometry followBtn = new RectangleGeometry(new Rect(tempPoint.X, tempPoint.Y, texts[0].Height, texts[0].Height));
+        selectedObject.SetFollowBtn(followBtn);
+        context.DrawGeometry(null, new Pen(Brushes.White, 2), followBtn);
+
+        if (isFollowing)
+            Shapes.DrawCheck(context, texts[0].Height, new(tempPoint.X + texts[0].Height / 2, tempPoint.Y + texts[0].Height / 2), Brushes.White);
+
+        if (selectedObject.HasSpaceShip())
+        {
+            for (int i = 3; i <= 5; i++)
+            {
+                DrawRange(context, new(topLeft.X + width - 10, tempPoint.Y + texts[0].Height * (i + 0.5)), texts[i].Height, i - 3);
+            }
+        }
+    }
+
+    //vykresluje tlačítka pro změnu parametrů
+    private void DrawRange(DrawingContext context, Point posEnd, double height, int index)
+    {
+        if (selectedObject == null) return;
+
+        if (selectedObject.paramsBtns.Count < (index + 1))
+        {
+            var plusG = new EllipseGeometry(new(posEnd.X - height * 2, posEnd.Y - height / 2, height, height));
+            var minusG = new EllipseGeometry(new(posEnd.X - height, posEnd.Y - height / 2, height, height));
+
+            selectedObject.paramsBtns.Add([plusG, minusG]);
+        }
+        
+        //context.DrawGeometry(Brushes.Red, null, selectedObject.paramsBtns[index][0]);
+        //context.DrawGeometry(Brushes.Red, null, selectedObject.paramsBtns[index][1]);
+
+        Shapes.DrawPlus(context, height, new(posEnd.X - height * 3 / 2.0, posEnd.Y), Brushes.White);
+        Shapes.DrawMinus(context, height, new(posEnd.X - height / 2, posEnd.Y), Brushes.White);
+    }
+
+    //volá NewText s defaultní bílou barvou
+    private FormattedText NewText(string text, double size)
+    {
+        return NewText(text, size, Brushes.White);    
+    }
+
+    //zpřehlednění celého kódu, aby se všude neopakovaly několik stejných řádků
+    private FormattedText NewText(string text, double size, IBrush brush)
+    {
+        return new(
+            text,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            Typeface.Default,
+            size,
+            brush
+        );
     }
 }

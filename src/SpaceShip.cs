@@ -9,12 +9,12 @@ namespace SpaceTraffic;
 public class SpaceShip
 {
     private readonly string name;   //název lodě
-    private readonly double speed;  //rychlost lodě
+    private double speed;   //rychlost lodě
     private AstroBody start;    //vesmírné těleso, kde loď začíná
     private AstroBody end;  //vesmírné těleso, kam loď cestuje
-    private readonly int capacity;  //kapacita lodě
+    private double capacity;  //kapacita lodě
     private int items;  //počet jednotek, které loď má
-    private readonly int transferSpeed;   //rychlost nakládky/vykládky
+    private double transferSpeed;   //rychlost nakládky/vykládky
     private readonly string strategy;   //strategie lodě (FULL, IMMEDIATE, MAX_LOADTIME)
     private readonly int maxLoadtime;   //maximum dní nakládání při strategii MAX_LOADTIME
     public bool docked;     //true, pokud loď orbituje planetu
@@ -54,7 +54,6 @@ public class SpaceShip
         orbitRadius = start.GetSize() * 1.5;
         geometry = new EllipseGeometry();
     }
-
     public string GetName()
     {
         return name;
@@ -63,6 +62,16 @@ public class SpaceShip
     public double GetSpeed()
     {
         return speed;
+    }
+
+    public int GetCapacity()
+    {
+        return (int)capacity;
+    }
+
+    public int GetTransferSpeed()
+    {
+        return (int)transferSpeed;
     }
 
     public double GetAngle()
@@ -98,7 +107,7 @@ public class SpaceShip
     //string pro info okno
     public string GetItemsStr()
     {
-        return items + " / " + capacity;
+        return items + " / " + (int)capacity;
     }
 
     //zlomek pro teploměr
@@ -106,7 +115,11 @@ public class SpaceShip
     {
         if (capacity == 0) return 0;
 
-        return items / (double)capacity;
+        double f = items / capacity;
+
+        if (f > 1) return 1;
+
+        return f;
     }
 
     //string, zda loď cestuje, nebo orbituje planetu pro info okno
@@ -144,7 +157,7 @@ public class SpaceShip
     {
         if (docked)
         {
-            if (loading) LoadShip(transferSpeed);
+            if (loading) LoadShip((int)transferSpeed);
             else UnloadShip();
             return;
         }
@@ -168,14 +181,14 @@ public class SpaceShip
         if (strategy.Equals("full"))
         {
             if (load + items > capacity)
-                load = capacity - items;
+                load = (int)capacity - items;
 
             items += start.LoadShip(load);
         }
         else if (strategy.Equals("immediate"))
         {
             if (load + items > capacity)
-                load = capacity - items;
+                load = (int)capacity - items;
 
             int wh = start.LoadShip(load);
 
@@ -188,7 +201,7 @@ public class SpaceShip
         {
             loadDays++;
             if (load + items > capacity)
-                load = capacity - items;
+                load = (int)capacity - items;
 
             items += start.LoadShip(load);
 
@@ -198,7 +211,7 @@ public class SpaceShip
             }
         }
 
-        if (items == capacity)
+        if (items == (int)capacity)
         {
             sendShip = true;
         }
@@ -219,10 +232,9 @@ public class SpaceShip
         loading = false;
         sendShip = false;
         loadDays = 0;
-        countDaysTraveled = 0;
     }
 
-    //kalkulace potřebné před odletem lodě
+    //odeslání lodě na cestu a změna potřebných proměnných
     private void SetShipToRoute()
     {
         try
@@ -235,6 +247,14 @@ public class SpaceShip
         }
         docked = false;
 
+        startPos = new(pos.X, pos.Y);
+
+        CalclateRoute();
+    }
+
+    //kalkulace místa, kde se potká destinace s lodí
+    private void CalclateRoute()
+    {
         Point posAfterTime = GetEndPosAfterTime(0);
         double reachTime = Point.Distance(pos, posAfterTime) / speed;
 
@@ -276,10 +296,10 @@ public class SpaceShip
         Vector v = posAfterTime - pos;
         transitVector = v.Normalize();
 
-        startPos = new(pos.X, pos.Y);
-
-        if (routeDays < 1)
+        if (reachTime < 1)
             DockShip();
+
+        countDaysTraveled = 0;
     }
 
     //pomocná funkce pro výpočet vektoru, kam loď cestuje
@@ -296,7 +316,7 @@ public class SpaceShip
     //vykládání lodě
     private void UnloadShip()
     {
-        int unload = transferSpeed;
+        int unload = (int)transferSpeed;
         if (items - unload <= 0)
             unload = items;
         
@@ -306,7 +326,7 @@ public class SpaceShip
         {
             loading = true;
             if (transferSpeed - unload != 0)
-                LoadShip(transferSpeed - unload);
+                LoadShip((int)transferSpeed - unload);
         }
     }
 
@@ -329,6 +349,41 @@ public class SpaceShip
         if (strategy.Equals("immediate"))
             return 0;
         return 1;
+    }
+
+    //vrací počet dní, kolik bude ještě loď na cestě
+    public int ETA()
+    {
+        return (int)(routeDays - countDaysTraveled);
+    }
+
+    //změna rychlosti lodi (i s přepočtem destinace)
+    public void ChangeSpeed(double val)
+    {
+        speed *= val;
+
+        if (Math.Round(speed, 2) == 0)
+            speed /= val;
+
+        CalclateRoute();
+    }
+
+    //změna kapacity lodi
+    public void ChangeCapacity(double val)
+    {
+        capacity *= val;
+
+        if (Math.Floor(capacity) == 0)
+            capacity /= val;
+    }
+
+    //změna rychlosi nakládky/vykládky lodě
+    public void ChangeTranferSpeed(double val)
+    {
+        transferSpeed *= val;
+
+        if (Math.Floor(transferSpeed) == 0)
+            transferSpeed /= val;
     }
 
     public override string ToString()

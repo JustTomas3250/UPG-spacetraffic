@@ -123,7 +123,7 @@ public class Shapes
         context.DrawGeometry(brush, null, geometry);
     }
 
-    //vykresluje + symbol (pro zvětšení)
+    //vykresluje "+" symbol
     public static void DrawPlus(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [-0.1, 0.1, 0.1, 0.4, 0.4, 0.1, 0.1, -0.1, -0.1, -0.4, -0.4, -0.1];
@@ -134,11 +134,22 @@ public class Shapes
         context.DrawGeometry(brush, null, geometry);
     }
 
-    //vykresluje - symbol (pro zvětšení)
+    //vykresluje "-" symbol
     public static void DrawMinus(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [-0.4, 0.4, 0.4, -0.4];
         double[] py = [0.1, 0.1, -0.1, -0.1];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
+
+    //vykresluje fajfku (do checkboxu)
+    public static void DrawCheck(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [-0.2, 0, 0.5, 0.6, 0, -0.3];
+        double[] py = [0, 0.2, -0.3, -0.2, 0.4, 0.1];
 
         var geometry = PrepareGeometry(px, py, scale, position);
 
