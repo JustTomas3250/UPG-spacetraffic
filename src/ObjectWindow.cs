@@ -14,6 +14,7 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
     private Geometry? closeBtn; //geometrie tlačítka na zavření okna
     private Geometry? followBtn;    //geometrie tlačítka na pronásledování objektu
     public List<Geometry[]> paramsBtns = [];    //List tlačítek pro změnu parametrů
+    public bool toggleGraphParams;
 
     //konstruktor pro tělesa
     public ObjectWindow(AstroBody astroBody, DateTime beginDate)
@@ -27,6 +28,8 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
     public ObjectWindow(SpaceShip spaceShip)
     {
         this.spaceShip = spaceShip;
+        
+        toggleGraphParams = true;
     }
 
     public void SetCloseBtn(Geometry closeBtn)
@@ -103,15 +106,27 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
     }
 
     //změna některého parametru
-    public void ChangeParam(int index, double val)
+    public void ChangeParam(int index, int val)
     {
+        double incVal = val == 1 ? Math.Sqrt(2) : 1 / Math.Sqrt(2);
         if (HasSpaceShip())
         {
             switch (index)
             {
-                case 0: GetSpaceShip().ChangeSpeed(val); break;
-                case 1: GetSpaceShip().ChangeCapacity(val); break;
-                case 2: GetSpaceShip().ChangeTranferSpeed(val); break;
+                case 0: GetSpaceShip().ChangeSpeed(incVal); break;
+                case 1: GetSpaceShip().ChangeCapacity(incVal); break;
+                case 2: GetSpaceShip().ChangeTranferSpeed(incVal); break;
+                case 3: GetSpaceShip().ChangeStrategy(val); break;
+                case 4: GetSpaceShip().ChangeMaxLoadTime(val); break;
+            }
+        }
+        else
+        {
+            switch (index)
+            {
+                case 0: GetAstroBody().ChangeWarehouseMax(incVal); break;
+                case 1: GetAstroBody().ChangeProdMin(incVal); break;
+                case 2: GetAstroBody().ChangeProdMax(incVal); break;
             }
         }
     }

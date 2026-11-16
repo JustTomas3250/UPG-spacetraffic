@@ -175,12 +175,12 @@ public partial class MainView: UserControl
             {
                 if (selectedObject.paramsBtns[i][0].FillContains(pos))
                 {
-                    selectedObject.ChangeParam(i, Math.Sqrt(2));
+                    selectedObject.ChangeParam(i, 1);
                     return;
                 }
                 if (selectedObject.paramsBtns[i][1].FillContains(pos))
                 {
-                    selectedObject.ChangeParam(i, 1 / Math.Sqrt(2));
+                    selectedObject.ChangeParam(i, -1);
                     return;
                 }
             }
@@ -614,11 +614,13 @@ public partial class MainView: UserControl
             s.GetEnd().pos * scale + center
         );
 
-        context.DrawLine(
-            new Pen(c, 2),
-            s.GetStartPos() * scale + center,
-            s.pos * scale + center
-        );
+        List<Point> r = s.GetRoute();
+        r.Add(s.pos);
+
+        for (int i = 0; i < r.Count - 1; i++)
+        {
+            context.DrawLine(new Pen(c, 2), r[i] * scale + center, r[i + 1] * scale + center);
+        }
     }
 
     //vykresluje vesmírné lodě
@@ -876,9 +878,11 @@ public partial class MainView: UserControl
 
         var name = NewText(selectedObject.GetName(), textSize * 1.5);
 
-        List<FormattedText> texts = [];
+        List<FormattedText> infos = [];
+        List<FormattedText> paramTexts = [];
 
-        texts.Add(NewText("Following:", textSize));
+        infos.Add(NewText("Following:", textSize));
+        infos.Add(NewText("", textSize));
 
         if (selectedObject.HasSpaceShip())
         {
@@ -886,18 +890,33 @@ public partial class MainView: UserControl
 
             if (!s.docked)
             {
-                texts.Add(NewText("Destination: " + s.GetEnd().GetName(), textSize));
-                texts.Add(NewText("ETA: " + date.AddDays(s.ETA()).GetDateTimeFormats()[0], textSize));
+                infos.Add(NewText("Destination: " + s.GetEnd().GetName(), textSize));
+                infos.Add(NewText("Departure: " + date.AddDays(-s.GetDepartureDays()).GetDateTimeFormats()[0], textSize));
+                infos.Add(NewText("ETA: " + date.AddDays(s.GetArrivalDays()).GetDateTimeFormats()[0], textSize));
             }
             else
             {
-                texts.Add(NewText(s.loading ? "Loading" : "Unloading", textSize));
-                texts.Add(NewText("On planet: " + s.GetStart().GetName(), textSize));
+                infos.Add(NewText(s.loading ? "Loading" : "Unloading", textSize));
+                infos.Add(NewText("On planet: " + s.GetStart().GetName(), textSize));
+                infos.Add(NewText("", textSize));
             }
 
-            texts.Add(NewText("Speed: " + Math.Round(s.GetSpeed(), 2), textSize));
-            texts.Add(NewText("Capacity: " + s.GetCapacity(), textSize));
-            texts.Add(NewText("Transfer speed: " + s.GetTransferSpeed(), textSize));
+            paramTexts.Add(NewText("Speed: " + Math.Round(s.GetSpeed(), 2), textSize));
+            paramTexts.Add(NewText("Capacity: " + s.GetCapacity(), textSize));
+            paramTexts.Add(NewText("Transfer speed: " + s.GetTransferSpeed(), textSize));
+            paramTexts.Add(NewText("Strategy: " + s.GetStrategy(), textSize));
+            if (s.GetStrategy().Equals("MAX_LOADTIME"))
+                paramTexts.Add(NewText("Max load days: " + s.GetsMaxLoadTimeString(), textSize));
+        }
+        else
+        {
+            AstroBody b = selectedObject.GetAstroBody();
+
+            infos.Add(NewText("Type: " + b.GetAType(), textSize));
+
+            paramTexts.Add(NewText("Warehouse size: " + b.GetWarehouseMax(), textSize));
+            paramTexts.Add(NewText("Min. prod. per day: " + b.GetProdMin(), textSize));
+            paramTexts.Add(NewText("Max. prod. per day: " + b.GetProdMax(), textSize));
         }
 
         //nakreslení pozadí + zavírání
@@ -915,33 +934,40 @@ public partial class MainView: UserControl
         context.DrawText(name, new Point(topLeft.X + (width - name.Width) / 2, topLeft.Y));
 
         double currentHeight = topLeft.Y + name.Height;
+        double infoTextHeight = infos[0].Height;
         double padding = 10;
 
-        foreach (FormattedText ft in texts)
+        foreach (FormattedText ft in infos)
         {
             context.DrawText(ft, new Point(topLeft.X + padding, currentHeight));
-            currentHeight += ft.Height;
+            currentHeight += infoTextHeight;
         }
 
-        Point tempPoint = new(topLeft.X + padding + texts[0].Width + 10, topLeft.Y + name.Height);
-        Geometry followBtn = new RectangleGeometry(new Rect(tempPoint.X, tempPoint.Y, texts[0].Height, texts[0].Height));
+        Point tempPoint = new(topLeft.X + padding + infos[0].Width + 10, topLeft.Y + name.Height);
+        Geometry followBtn = new RectangleGeometry(new Rect(tempPoint.X, tempPoint.Y, infoTextHeight, infoTextHeight));
         selectedObject.SetFollowBtn(followBtn);
         context.DrawGeometry(null, new Pen(Brushes.White, 2), followBtn);
 
         if (isFollowing)
-            Shapes.DrawCheck(context, texts[0].Height, new(tempPoint.X + texts[0].Height / 2, tempPoint.Y + texts[0].Height / 2), Brushes.White);
+            Shapes.DrawCheck(context, infoTextHeight, new(tempPoint.X + infoTextHeight / 2, tempPoint.Y + infoTextHeight / 2), Brushes.White);
 
-        if (selectedObject.HasSpaceShip())
+        currentHeight += infoTextHeight;
+
+        for (int i = 0; i < paramTexts.Count; i++)
         {
-            for (int i = 3; i <= 5; i++)
-            {
-                DrawRange(context, new(topLeft.X + width - 10, tempPoint.Y + texts[0].Height * (i + 0.5)), texts[i].Height, i - 3);
-            }
+            context.DrawText(paramTexts[i], new Point(topLeft.X + padding, currentHeight));
+            
+            if (i == 3 && selectedObject.HasSpaceShip()) //strategy
+                DrawRange(context, new(topLeft.X + width - 10, currentHeight + infoTextHeight / 2), infoTextHeight, i, true);
+            else
+                DrawRange(context, new(topLeft.X + width - 10, currentHeight + infoTextHeight / 2), infoTextHeight, i, false);
+
+            currentHeight += infoTextHeight;
         }
     }
 
     //vykresluje tlačítka pro změnu parametrů
-    private void DrawRange(DrawingContext context, Point posEnd, double height, int index)
+    private void DrawRange(DrawingContext context, Point posEnd, double height, int index, bool arrows)
     {
         if (selectedObject == null) return;
 
@@ -956,8 +982,16 @@ public partial class MainView: UserControl
         //context.DrawGeometry(Brushes.Red, null, selectedObject.paramsBtns[index][0]);
         //context.DrawGeometry(Brushes.Red, null, selectedObject.paramsBtns[index][1]);
 
-        Shapes.DrawPlus(context, height, new(posEnd.X - height * 3 / 2.0, posEnd.Y), Brushes.White);
-        Shapes.DrawMinus(context, height, new(posEnd.X - height / 2, posEnd.Y), Brushes.White);
+        if (arrows)
+        {
+            Shapes.DrawArrowLeft(context, height, new(posEnd.X - height * 3 / 2.0, posEnd.Y), Brushes.White);
+            Shapes.DrawArrowRight(context, height, new(posEnd.X - height / 2, posEnd.Y), Brushes.White);
+        }
+        else
+        {
+            Shapes.DrawPlus(context, height, new(posEnd.X - height * 3 / 2.0, posEnd.Y), Brushes.White);
+            Shapes.DrawMinus(context, height, new(posEnd.X - height / 2, posEnd.Y), Brushes.White);
+        }
     }
 
     //volá NewText s defaultní bílou barvou

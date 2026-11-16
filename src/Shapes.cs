@@ -112,6 +112,26 @@ public class Shapes
         }
     }
 
+    public static void DrawArrowLeft(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [0.25, 0.05, -0.35, 0.05, 0.25, -0.15];
+        double[] py = [0.4, 0.4, 0, -0.4, -0.4, 0];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
+
+    public static void DrawArrowRight(DrawingContext context, double scale, Point position, IBrush brush)
+    {
+        double[] px = [-0.25, -0.05, 0.35, -0.05, -0.25, 0.15];
+        double[] py = [0.4, 0.4, 0, -0.4, -0.4, 0];
+
+        var geometry = PrepareGeometry(px, py, scale, position);
+
+        context.DrawGeometry(brush, null, geometry);
+    }
+
     //vykresluje křížek (pro zavírání)
     public static void DrawCross(DrawingContext context, double scale, Point position, IBrush brush)
     {

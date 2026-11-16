@@ -14,9 +14,9 @@ public class AstroBody
     private double angle;   //úhel, který svírá při orbitování
     private readonly double angularSpeed;   //rychlost pohybu
     private int warehouse;  //počet naskladněných jednotek
-    private readonly int prodMin;   //minimální produkce za 1 simulační den
-    private readonly int prodMax;   //maximální produkce za 1 simulační den 
-    private readonly int warehouseMax;  //maximum naskladněných jednotek
+    private double prodMin;   //minimální produkce za 1 simulační den
+    private double prodMax;   //maximální produkce za 1 simulační den 
+    private double warehouseMax;  //maximum naskladněných jednotek
     public Point pos;   //pozice tělesa
     private double distanceFromCenter;  //vzdálenost tělesa od středu (pro přepočtení velikosti objeků, aby se vešly do okna aplikace)
     private readonly Color color;   //barva tělesa
@@ -97,7 +97,7 @@ public class AstroBody
     {
         if (warehouseMax == 0) return "";
         
-        return warehouse + " / " + warehouseMax;
+        return warehouse + " / " + (int)warehouseMax;
     }
 
     //zlomek pro teploměr
@@ -105,7 +105,24 @@ public class AstroBody
     {
         if (warehouseMax == 0) return 0;
 
-        return warehouse / (double)warehouseMax;
+        double f = warehouse / Math.Floor(warehouseMax);
+
+        return f < 1 ? f : 1;
+    }
+
+    public int GetProdMin()
+    {
+        return (int)prodMin;
+    }
+
+    public int GetProdMax()
+    {
+        return (int)prodMax;
+    }
+
+    public int GetWarehouseMax()
+    {
+        return (int)warehouseMax;
     }
 
     public double GetDistanceFromCenter()
@@ -152,9 +169,11 @@ public class AstroBody
     //produkování jednotek k přepravě
     public void Produce()
     {
-        warehouse += new Random().Next(prodMin, prodMax);
+        if (warehouse > warehouseMax) return;
+
+        warehouse += new Random().Next((int)prodMin, (int)prodMax);
         if (warehouse > warehouseMax)
-            warehouse = warehouseMax;
+            warehouse = (int)warehouseMax;
     }
 
     //přesunutí jednotek z planety do lodě
@@ -199,6 +218,32 @@ public class AstroBody
             (byte)((100 * orbitRadius * size % 100 + 16) * t),
             (byte)((angle * nl + warehouse) * t)
         ];
+    }
+
+    public void ChangeWarehouseMax(double val)
+    {
+        warehouseMax *= val;
+
+        if (Math.Floor(warehouseMax) == 0)
+            warehouseMax /= val;
+    }
+
+    public void ChangeProdMin(double val)
+    {
+        prodMin *= val;
+
+        if (Math.Floor(prodMin) == 0)
+            prodMin /= val;
+        if ((int)prodMin >= (int)prodMax)
+            prodMin = prodMax - 1;
+    }
+
+    public void ChangeProdMax(double val)
+    {
+        prodMax *= val;
+
+        if ((int)prodMax <= (int)prodMin)
+            prodMax = prodMin + 1;
     }
 
     public override string ToString()

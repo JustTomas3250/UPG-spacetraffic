@@ -10,7 +10,7 @@
 - Ukládání a načítání stavu `3 body`
     - Umožněte uživateli `uložit aktuální stav scénáře` do souboru a opět ho načíst.
 
-- Jednoduchý editor parametrů lodí a vesmírných těles `3 body`
+- <mark>Jednoduchý editor parametrů lodí a vesmírných těles 3 body</mark>
     - Umožněte uživateli měnit `klíčové parametry` lodí (zejména speed, capacity a transfer_speed) a vesmírných těles (warehouse, prod_min a prod_max) relativně k jejich výchozím hodnotám (např. na diskrétní škále %).
 
 - <mark>Zvětšení a posun 3 body</mark>

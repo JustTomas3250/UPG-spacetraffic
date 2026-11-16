@@ -8,6 +8,8 @@ namespace SpaceTraffic;
 
 public class SpaceShip
 {
+    public static string[] strategies = ["FULL", "IMMEDIATE", "MAX_LOADTIME"];
+
     private readonly string name;   //název lodě
     private double speed;   //rychlost lodě
     private AstroBody start;    //vesmírné těleso, kde loď začíná
@@ -15,8 +17,8 @@ public class SpaceShip
     private double capacity;  //kapacita lodě
     private int items;  //počet jednotek, které loď má
     private double transferSpeed;   //rychlost nakládky/vykládky
-    private readonly string strategy;   //strategie lodě (FULL, IMMEDIATE, MAX_LOADTIME)
-    private readonly int maxLoadtime;   //maximum dní nakládání při strategii MAX_LOADTIME
+    private int strategy;   //strategie lodě (FULL, IMMEDIATE, MAX_LOADTIME)
+    private int maxLoadtime;   //maximum dní nakládání při strategii MAX_LOADTIME
     public bool docked;     //true, pokud loď orbituje planetu
     public bool loading;    //true, pokud loď nakládá
     public Point pos;   //pozice lodi
@@ -26,10 +28,11 @@ public class SpaceShip
     private bool sendShip;  //true, pokud se loď na základě strategie rozhodne další den vyrazit na cestu
     private int loadDays;   //počet dní, které loď nakládá. Potřebné pro MAX_LOADTIME strategii
     private int countDaysTraveled;  //celkový počet dní, který potrvá lodi dotat se do cíle
+    private int allDaysTraveled;
     private double routeDays;   //počet dní, které již loď cestuje
     private double orbitRadius; //vzdálenost od tělesa, které loď obíhá
     private Geometry geometry;  //geometrie kruhu kolem lodě (pro lehčí vybrání lodě)
-    private Point startPos; //pozice, odkud loď vzlétla na cestu
+    private List<Point> route;
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -38,7 +41,7 @@ public class SpaceShip
         this.start = start;
         this.capacity = capacity;
         this.transferSpeed = transferSpeed;
-        this.strategy = strategy.ToLower();
+        this.strategy = strategies.IndexOf(strategy);
         this.maxLoadtime = maxLoadtime;
         this.destinations = destinations;
         end = null!;
@@ -53,6 +56,7 @@ public class SpaceShip
         routeDays = 0;
         orbitRadius = start.GetSize() * 1.5;
         geometry = new EllipseGeometry();
+        route = [];
     }
     public string GetName()
     {
@@ -72,6 +76,16 @@ public class SpaceShip
     public int GetTransferSpeed()
     {
         return (int)transferSpeed;
+    }
+
+    public string GetStrategy()
+    {
+        return strategies[strategy];
+    }
+
+    public int GetsMaxLoadTimeString()
+    {
+        return maxLoadtime;
     }
 
     public double GetAngle()
@@ -99,9 +113,9 @@ public class SpaceShip
         return geometry;
     }
 
-    public Point GetStartPos()
+    public List<Point> GetRoute()
     {
-        return startPos;
+        return route;
     }
 
     //string pro info okno
@@ -163,6 +177,7 @@ public class SpaceShip
         }
 
         countDaysTraveled++;
+        allDaysTraveled++;
         if (routeDays - countDaysTraveled < 1)
         {
             DockShip();
@@ -178,14 +193,14 @@ public class SpaceShip
             return;
         }
 
-        if (strategy.Equals("full"))
+        if (strategy == 0)
         {
             if (load + items > capacity)
                 load = (int)capacity - items;
 
             items += start.LoadShip(load);
         }
-        else if (strategy.Equals("immediate"))
+        else if (strategy == 1)
         {
             if (load + items > capacity)
                 load = (int)capacity - items;
@@ -197,7 +212,7 @@ public class SpaceShip
             if (wh < load)
                 sendShip = true;
         }
-        else if (strategy.Equals("max_loadtime"))
+        else if (strategy == 2)
         {
             loadDays++;
             if (load + items > capacity)
@@ -247,7 +262,8 @@ public class SpaceShip
         }
         docked = false;
 
-        startPos = new(pos.X, pos.Y);
+        route = [];
+        allDaysTraveled = 0;
 
         CalclateRoute();
     }
@@ -300,6 +316,8 @@ public class SpaceShip
             DockShip();
 
         countDaysTraveled = 0;
+
+        route.Add(pos);
     }
 
     //pomocná funkce pro výpočet vektoru, kam loď cestuje
@@ -346,15 +364,20 @@ public class SpaceShip
     //vrací číslo uvádějící index typu lodě (tvaru lodě)
     public int ShipType()
     {
-        if (strategy.Equals("immediate"))
+        if (strategy == 1)
             return 0;
         return 1;
     }
 
     //vrací počet dní, kolik bude ještě loď na cestě
-    public int ETA()
+    public int GetArrivalDays()
     {
         return (int)(routeDays - countDaysTraveled);
+    }
+
+    public int GetDepartureDays()
+    {
+        return allDaysTraveled;
     }
 
     //změna rychlosti lodi (i s přepočtem destinace)
@@ -386,10 +409,22 @@ public class SpaceShip
             transferSpeed /= val;
     }
 
+    public void ChangeStrategy(int val)
+    {
+        strategy = (strategy + val + 3) % 3;
+    }
+
+    public void ChangeMaxLoadTime(int val)
+    {
+        maxLoadtime += val;
+
+        if (maxLoadtime < 0) maxLoadtime = 0;
+    }
+
     public override string ToString()
     {
         return 
             "name: " + name + ", speed: " + speed + ", start: " + start.GetName() + ", capacity: " 
-            + capacity + ", transferSpeed: " + transferSpeed + ", strategy: " + strategy + ", maxLoadTime: " + maxLoadtime;
+            + capacity + ", transferSpeed: " + transferSpeed + ", strategy: " + strategies[strategy] + ", maxLoadTime: " + maxLoadtime;
     }
 }
