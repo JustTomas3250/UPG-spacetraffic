@@ -1,0 +1,94 @@
+[BODIES]
+# name      type        size        parent      orbit_radius    initial_angle   angular_speed   warehouse   prod_min    prod_max
+Sun         star        8           -           0               0               0               0           0           0
+
+Mercury     planet      0.33        Sun         1               240             4.13            200         1           5
+Venus       planet      0.95        Sun         2               338             1.6             400         5           10
+Earth       planet      1           Sun         3               357             0.986301        500         10          20
+Mars        planet      0.53        Sun         4.5             80              0.53            300         1           15
+Jupiter     planet      5           Sun         15              130             0.08            1500        10          30
+Saturn      planet      2.5         Sun         20              10              0.034           1000        10          20
+Uranus      planet      1.5         Sun         40              63              0.012           800         5           15
+Neptune     planet      1.4         Sun         80              3               0.006           750         5           10
+
+Moon        moon        0.27        Earth       0.2             130             13.186813       150         1           5
+Phobos      moon        0.1         Mars        0.1             0               1128.125000     20          1           2
+Deimos      moon        0.05        Mars        0.15            180             289.132         10          1           2
+Ganymede    moon        0.44        Jupiter     1.5             39              51.049          250         5           10
+Callisto    moon        0.33        Jupiter     3               280             21.856          200         1           5
+Io          moon        0.28        Jupiter     0.75            120             206.215         100         1           3
+Europa      moon        0.26        Jupiter     1               80              102.817         
+Titan       moon        0.4         Saturn      3               0               22.884
+Enceladus   moon        0.05        Saturn      0.5             300             265.455
+Mimas       moon        0.04        Saturn      0.3             78              388.298
+Rhea        moon        0.2         Saturn      1.5             212             80.788
+Iapetus     moon        0.18        Saturn      4               112             4.603
+Titania     moon        0.2         Uranus      2               12              41.925
+Oberon      moon        0.2         Uranus      2.5             253             27.037
+Umbriel     moon        0.15        Uranus      1.25            183             88.079
+Triton      moon        0.4         Neptune     2               23              62.107
+
+Pluto       asteroid    0.1         Sun         90              50              0.004
+Eris        asteroid    0.9         Sun         100             10              0.001
+
+[DESTINATIONS]
+# source       destination   probability
+Mercury         Venus           100
+Venus           Earth           100
+Earth           Mars            100
+Mars            Jupiter         100
+Jupiter         Saturn          100
+Saturn          Uranus          100
+Uranus          Neptune         100
+Neptune         Mercury         100
+
+[SHIPS]
+# name      speed   start       capacity    transfer_speed  strategy    max_loadtime
+Hector      0.6     Persephone  230         45              MAX_LOADTIME  1
+Norax       0.2     Zelos       185         60              IMMEDIATE     0
+Patroclus   0.5     Eros        175         30              IMMEDIATE     0
+Achilles    0.3     Anteros     110         30              FULL          0
+Mesthles    0.5     Thanatos    410         80              IMMEDIATE     0
+Ceryx       0.8     Thanatos    275         90              IMMEDIATE     0
+Perseus     0.15    Keres       410         100             IMMEDIATE     0
+Theseus     0.25    Algos       175         45              IMMEDIATE     0
+Odysseus    0.15    Thyche      1000        75              IMMEDIATE     0
+Heracles    0.5     Thyche      275         70              IMMEDIATE     0
+Bellerophon 0.5     Ananke      260         85              IMMEDIATE     0
+Troilus     0.2     Hemera      170         40              IMMEDIATE     0
+Oedipus     0.15    Hemera      210         40              MAX_LOADTIME  5
+Ajax        0.45    Morpheus    225         55              IMMEDIATE     0
+Diomedes    0.25    Morpheus    280         70              IMMEDIATE     0
+Nestor      0.15    Morpheus    280         70              IMMEDIATE     0
+Priam       0.5     Erebus      75          25              IMMEDIATE     0
+Aeneas      0.5     Limos       280         70              IMMEDIATE     0
+Jason       0.25    Atlas       355         60              FULL          0
+Orpheus     0.6     Atlas       475         160             IMMEDIATE     0
+Atalanta    0.6     Atlas       595         120             MAX_LOADTIME  3
+Meleager    0.15    Maia        355         70              IMMEDIATE     0
+Cadmus      0.45    Limos       225         55              IMMEDIATE     0
+Telamon     0.4     Calypso     645         160             IMMEDIATE     0
+Peleus      0.4     Hesperus    370         75              IMMEDIATE     0
+Agamemnon   0.4     Oneiros     280         95              IMMEDIATE     0
+Menelaus    0.2     Hypnos      1200        300             FULL          0
+Idomeneus   0.8     Hypnos      1200        400             IMMEDIATE     0
+Teucer      0.5     Morpheus    750         150             MAX_LOADTIME  6
+Philoctetes 0.6     Morpheus    600         200             FULL          0
+Neoptolemus 0.8     Limos       530         130             IMMEDIATE     0
+Sarpedon    0.25    Phobetor    530         90              FULL          0
+Glaucus     0.15    Lethe       705         140             IMMEDIATE     0
+Memnon      0.6     Chronos     680         135             IMMEDIATE     0
+Palamedes   0.45    Chronos     455         75              MAX_LOADTIME  6
+Antilochus  0.6     Chronos     680         135             IMMEDIATE     0
+Machaon     0.5     Morpheus    280         70              FULL          0
+Eurypylus   0.25    Rhea        455         75              IMMEDIATE     0
+Pirithous   0.7     Themis      325         55              IMMEDIATE     0
+Tydeus      0.8     Limos       225         55              IMMEDIATE     0
+Adrastus    0.7     Nemesis     210         40              IMMEDIATE     0
+Amphiaraus  0.4     Nemesis     350         60              IMMEDIATE     0
+Capaneus    0.6     Limos       280         70              MAX_LOADTIME  1
+Polynices   0.6     Morpheus    170         40              IMMEDIATE     0
+Eteocles    0.4     Limos       280         70              IMMEDIATE     0
+Laertes     0.25    Hades       225         40              IMMEDIATE     0
+Telemachus  0.7     Morpheus    280         70              IMMEDIATE     0
+Evander     0.45    Limos       170         40              IMMEDIATE     0

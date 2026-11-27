@@ -1,59 +1,59 @@
 
 [BODIES]
 # name      type        size        parent      orbit_radius    initial_angle   angular_speed   warehouse   prod_min    prod_max
-Helios      star        2           -           0               0               0               0           0           0
+Helios      star        5           -           0               0               0               0           0           0
 
 Persephone  planet      0.3         Helios      0.93            10              12              60          2           10
 
-Zelos       planet      0.55        Helios      1.4             130             7               80          3           9
+Zelos       planet      0.55        Helios      2               130             7               80          3           9
 
-Eros        planet      0.95        Helios      2               300             2.9             100         10          15
+Eros        planet      0.95        Helios      3               300             2.9             100         10          15
 Deimos      moon        0.1         Eros        0.85            200             -25             20          1           2
 Anteros     moon        0.07        Eros        0.5             60              14              15          1           3
 
-Thanatos    planet      1.2         Helios      3.2             190             -1.5            350         10          25
+Thanatos    planet      1.2         Helios      6.5             190             -1.5            350         10          25
 Keres       moon        0.26        Thanatos    0.43            12              9               50          5           15
 Algos       moon        0.15        Thanatos    0.8             100             4.5             40          3           9
 
-Thyche      asteroid    0.05        Helios      4               250             2               50          10          20
-Ananke      asteroid    0.06        Helios      4.6             40              1.6             30          5           12
+Thyche      asteroid    0.05        Helios      5.5             250             2               50          10          20
+Ananke      asteroid    0.06        Helios      5.7             40              1.6             30          5           12
 
-Hemera      planet      1.1         Helios      5.2             60              -0.9            150         8           18
+Hemera      planet      1.1         Helios      8.2             60              -0.9            150         8           18
 Eos         moon        0.2         Hemera      0.6             220             6               25          2           6
 Selene      moon        0.17        Hemera      0.95            10              -3.5            20          1           5
 
-Kratos      planet      1.5         Helios      6               80              0.5             0           0           0
+Kratos      planet      1.5         Helios      10.5            80              0.5             0           0           0
 Oizys       moon        0.2         Kratos      0.5             20              3               50          1           5
 Erebus      moon        0.35        Kratos      0.9             150             -1.2            80          1           8
 Nyx         moon        0.08        Erebus      0.13            350             21              5           1           2
 Polemos     moon        0.13        Kratos      1.3             280             2.5             20          1           2
 Bia         moon        0.12        Kratos      1.7             200             1.8             30          2           6
 
-Atlas       planet      3           Helios      8               200             0.35            600         30          60
+Atlas       planet      3           Helios      13              200             0.35            600         30          60
 Maia        moon        0.1         Atlas       0.7             300             9               20          1           4
 Pleione     moon        0.3         Atlas       1.1             40              5               80          4           12
 Calypso     moon        0.25        Atlas       1.6             250             -3              60          3           10
 Hesperus    moon        0.18        Atlas       2.1             120             2               40          2           7
 
-Oneiros     asteroid    0.1         Helios      10.4            20              1.2             100         8           18
-Hypnos      asteroid    0.2         Helios      11              273             1               500         20          50
-Morpheus    asteroid    0.14        Helios      11.6            180             -0.8            120         8           22
-Limos       asteroid    0.12        Helios      12              98              -0.5            15          5           10
-Phobetor    asteroid    0.07        Helios      12.6            320             -0.4            40          4           12
-Lethe       asteroid    0.09        Helios      13.2            60              0.6             60          5           14
+Oneiros     asteroid    0.1         Helios      19              20              1.2             100         8           18
+Hypnos      asteroid    0.2         Helios      19.5            273             1               500         20          50
+Morpheus    asteroid    0.14        Helios      19.9            180             -0.8            120         8           22
+Limos       asteroid    0.12        Helios      20.15           98              -0.5            15          5           10
+Phobetor    asteroid    0.07        Helios      20.9            320             -0.4            40          4           12
+Lethe       asteroid    0.09        Helios      21.7            60              0.6             60          5           14
 
-Chronos     planet      2.4         Helios      16.5            90              0.2             450         25          50
+Chronos     planet      2.4         Helios      23              90              0.2             450         25          50
 Koios       moon        0.1         Chronos     0.9             100             6               20          1           4
 Rhea        moon        0.3         Chronos     1.4             10              3.5             60          4           12
 Themis      moon        0.22        Chronos     1.9             200             -2.2            50          3           9
 Mnemosyne   moon        0.16        Chronos     2.5             310             1.4             30          2           7
 
-Nemesis     planet      1           Helios      20              300             0.12            200         15          30
+Nemesis     planet      1           Helios      29              300             0.12            200         15          30
 Adrasteia   moon        0.15        Nemesis     0.8             70              4               40          3           8
 
-Lyssa       asteroid    0.07        Helios      22              20              -0.1            50          5           12
+Lyssa       asteroid    0.07        Helios      32              20              -0.1            50          5           12
 
-Hades       planet      0.4         Helios      24              150             0.08            120         8           20
+Hades       planet      0.4         Helios      50              150             0.02            120         8           20
 Styx        moon        0.1         Hades       0.4             20              5               30          2           6
 Acheron     moon        0.08        Hades       0.7             220             -3              25          2           5
 

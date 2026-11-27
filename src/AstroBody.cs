@@ -21,6 +21,8 @@ public class AstroBody
     private double distanceFromCenter;  //vzdálenost tělesa od středu (pro přepočtení velikosti objeků, aby se vešly do okna aplikace)
     private readonly Color color;   //barva tělesa
     private Geometry geometry;
+    private int recievedItems;
+    private int producedItems;
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
@@ -38,6 +40,8 @@ public class AstroBody
         this.prodMax = prodMax;
         parent = null!;
         geometry = new EllipseGeometry();
+        recievedItems = 0;
+        producedItems = 0;
 
         warehouseMax = warehouse * new Random().Next(10, 100);
 
@@ -140,6 +144,16 @@ public class AstroBody
         return geometry;
     }
 
+    public int GetRecievedItems()
+    {
+        return recievedItems;
+    }
+
+    public int GetProducedItems()
+    {
+        return producedItems;
+    }
+
     public void SetParent(AstroBody parent)
     {
         this.parent = parent;
@@ -171,9 +185,13 @@ public class AstroBody
     {
         if (warehouse > warehouseMax) return;
 
-        warehouse += new Random().Next((int)prodMin, (int)prodMax);
-        if (warehouse > warehouseMax)
-            warehouse = (int)warehouseMax;
+        int n = new Random().Next((int)prodMin, (int)prodMax);
+
+        if (warehouse + n > warehouseMax)
+            n = (int)warehouseMax - warehouse;
+
+        warehouse += n;
+        producedItems += n;
     }
 
     //přesunutí jednotek z planety do lodě
@@ -187,6 +205,11 @@ public class AstroBody
         n = warehouse;
         warehouse = 0;
         return n;
+    }
+
+    public void AddRecievedItems(int n)
+    {
+        recievedItems += n;
     }
 
     //pomocná funkce pro počítání trasy lodě k planetě

@@ -339,6 +339,7 @@ public class SpaceShip
             unload = items;
         
         items -= unload;
+        start.AddRecievedItems(unload);
 
         if (items == 0)
         {

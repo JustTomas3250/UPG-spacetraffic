@@ -37,6 +37,7 @@ public partial class MainView: UserControl
     private double userScale;   //zvětšení podle uživatele (základní 1)
     private Point center;   //součet offsetu a Bounds.Center
     private bool isFollowing;   //true, pokud uživatel pronásleduje objekt
+    private bool clearMode;
 
     public MainView()
     {
@@ -50,6 +51,7 @@ public partial class MainView: UserControl
         isDragging = false;
         userScale = 1;
         isFollowing = false;
+        clearMode = false;
 
         //časovač animace
         lastFrame = Environment.TickCount;
@@ -136,81 +138,88 @@ public partial class MainView: UserControl
         base.OnPointerPressed(e);
 
         Point pos = e.GetPosition(this);
+        var point = e.GetCurrentPoint(this);
 
-        for (int i = 0; i < timeBtns.Length; i++)
+        if (point.Properties.IsLeftButtonPressed)
         {
-            if (timeBtns[i].FillContains(pos))
+            for (int i = 0; i < timeBtns.Length; i++)
             {
-                HandleTimeBtns(i);
-                return;
-            }
-        }
-
-        for (int i = 0; i < scaleBtns.Length; i++)
-        {
-            if (scaleBtns[i].FillContains(pos))
-            {
-                ChangeUserScale(1.1 - (i / 5.0));
-                return;
-            }
-        }
-        
-        if (selectedObject != null)
-        {
-            Geometry? gs = selectedObject.GetCloseBtn();
-            if (gs != null && gs.FillContains(pos))
-            {
-                selectedObject = null;
-                return;
-            }
-
-            Geometry? gf = selectedObject.GetFollowBtn();
-            if (gf != null && gf.FillContains(pos))
-            {
-                isFollowing = !isFollowing;
-                return;
-            }
-
-            for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
-            {
-                if (selectedObject.paramsBtns[i][0].FillContains(pos))
+                if (timeBtns[i].FillContains(pos))
                 {
-                    selectedObject.ChangeParam(i, 1);
-                    return;
-                }
-                if (selectedObject.paramsBtns[i][1].FillContains(pos))
-                {
-                    selectedObject.ChangeParam(i, -1);
+                    HandleTimeBtns(i);
                     return;
                 }
             }
-        }
 
-        foreach (SpaceShip s in data.GetSpaceShips())
-        {
-            if (s.GetGeometry().FillContains(pos))
+            for (int i = 0; i < scaleBtns.Length; i++)
             {
-                selectedObject = new(s);
-                isFollowing = true;
-                return;
+                if (scaleBtns[i].FillContains(pos))
+                {
+                    ChangeUserScale(1.1 - (i / 5.0));
+                    return;
+                }
+            }
+            
+            if (selectedObject != null)
+            {
+                Geometry? gs = selectedObject.GetCloseBtn();
+                if (gs != null && gs.FillContains(pos))
+                {
+                    selectedObject = null;
+                    return;
+                }
+
+                Geometry? gf = selectedObject.GetFollowBtn();
+                if (gf != null && gf.FillContains(pos))
+                {
+                    isFollowing = !isFollowing;
+                    return;
+                }
+
+                for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
+                {
+                    if (selectedObject.paramsBtns[i][0].FillContains(pos))
+                    {
+                        selectedObject.ChangeParam(i, 1);
+                        return;
+                    }
+                    if (selectedObject.paramsBtns[i][1].FillContains(pos))
+                    {
+                        selectedObject.ChangeParam(i, -1);
+                        return;
+                    }
+                }
+            }
+
+            foreach (SpaceShip s in data.GetSpaceShips())
+            {
+                if (s.GetGeometry().FillContains(pos))
+                {
+                    selectedObject = new(s);
+                    isFollowing = true;
+                    return;
+                }
+            }
+
+            foreach (AstroBody b in data.GetBodies())
+            {
+                if (b.GetGeometry().FillContains(pos))
+                {
+                    if (b.WithoutProducts()) break;
+
+                    selectedObject = new ObjectWindow(b, date);
+                    isFollowing = true;
+                    return;
+                }
             }
         }
 
-        foreach (AstroBody b in data.GetBodies())
+        if (point.Properties.IsRightButtonPressed)
         {
-            if (b.GetGeometry().FillContains(pos))
-            {
-                if (b.WithoutProducts()) break;
-
-                selectedObject = new ObjectWindow(b, date);
-                isFollowing = true;
-                return;
-            }
+            isFollowing = false;
+            draggedFrom = e.GetPosition(this);
+            isDragging = true;
         }
-
-        isFollowing = false;
-        draggedFrom = e.GetPosition(this);
-        isDragging = true;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -260,6 +269,18 @@ public partial class MainView: UserControl
             userScale = 1;
             offset = new(0, 0);
             isFollowing = false;
+        }
+        else if (e.Key == Key.C)
+        {
+            clearMode = !clearMode;
+        }
+        else if (e.Key == Key.F)
+        {
+            isFollowing = true;
+        }
+        else if (e.Key == Key.Space)
+        {
+            HandleTimeBtns(2);
         }
     }
 
@@ -437,17 +458,17 @@ public partial class MainView: UserControl
         double btnR = textSize;
         double space = dateText.Width / 5.0;
 
-        DrawInfoWindowOutline(
-            context, 
-            new(5, 5), 
-            new(
-                Math.Max(dateText.Width, timeText.Width) + 15,
-                dateText.Height + 5 + timeText.Height + btnR * 4
-            ), 
-            0
-        );
+        Point infoWindowRD = new(Math.Max(dateText.Width, timeText.Width) + 15, dateText.Height + 5 + timeText.Height + btnR * 4);
+
+        if (clearMode)
+            infoWindowRD = new(dateText.Width + 15, dateText.Height + 5);
+
+        DrawInfoWindowOutline(context, new(5, 5), infoWindowRD, 0);
 
         context.DrawText(dateText, new Point(10, 5));
+
+        if (clearMode) return;
+
         context.DrawText(timeText, new Point(10, dateText.Height));
 
         timeBtns = new Geometry[5];
@@ -516,8 +537,8 @@ public partial class MainView: UserControl
 
             double size = scale * b.GetSize();
 
-            if (size < 1)
-                size = 1;
+            if (size < 2)
+                size = 2;
 
             if (b.GetAType().Equals("star"))
             {
@@ -628,8 +649,8 @@ public partial class MainView: UserControl
     {
         if (data.GetSpaceShips() == null) return;
 
-        if (shipSize < 1)
-            shipSize = 1;
+        if (shipSize < 2)
+            shipSize = 2;
 
         foreach (SpaceShip s in data.GetSpaceShips())
         {
@@ -674,6 +695,8 @@ public partial class MainView: UserControl
     //vykresluje info okna vesmírným tělesům
     private void DrawInfoWindowBodies(DrawingContext context, AstroBody b)
     {
+        if (clearMode && !(selectedObject != null && selectedObject.HasAstroBody() && selectedObject.GetAstroBody() == b)) return;
+
         double maxWidth;
         double margin = textSize / 5;
 
@@ -726,6 +749,8 @@ public partial class MainView: UserControl
     //vykresluje info okna lodím
     private void DrawInfoWindowShips(DrawingContext context, SpaceShip s)
     {
+        if (clearMode && !(selectedObject != null && selectedObject.HasSpaceShip() && selectedObject.GetSpaceShip() == s)) return;
+
         double maxWidth;
         double margin = textSize / 5;
 
@@ -869,7 +894,7 @@ public partial class MainView: UserControl
     //vykresluje info vybraného objektu
     private void DrawSelectedInfo(DrawingContext context)
     {
-        if (selectedObject == null) return;
+        if (selectedObject == null || clearMode) return;
 
         double width = textSize * 18;
         Point topLeft = new(Bounds.Width - width - 5, 5);
@@ -892,7 +917,7 @@ public partial class MainView: UserControl
             {
                 infos.Add(NewText("Destination: " + s.GetEnd().GetName(), textSize));
                 infos.Add(NewText("Departure: " + date.AddDays(-s.GetDepartureDays()).GetDateTimeFormats()[0], textSize));
-                infos.Add(NewText("ETA: " + date.AddDays(s.GetArrivalDays()).GetDateTimeFormats()[0], textSize));
+                infos.Add(NewText("Arrival: " + date.AddDays(s.GetArrivalDays()).GetDateTimeFormats()[0], textSize));
             }
             else
             {
@@ -913,6 +938,8 @@ public partial class MainView: UserControl
             AstroBody b = selectedObject.GetAstroBody();
 
             infos.Add(NewText("Type: " + b.GetAType(), textSize));
+            infos.Add(NewText("Total recieved items: " + b.GetRecievedItems(), textSize));
+            infos.Add(NewText("Total produced items: " + b.GetProducedItems(), textSize));
 
             paramTexts.Add(NewText("Warehouse size: " + b.GetWarehouseMax(), textSize));
             paramTexts.Add(NewText("Min. prod. per day: " + b.GetProdMin(), textSize));
