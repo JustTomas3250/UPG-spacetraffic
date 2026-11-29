@@ -112,6 +112,7 @@ public class Shapes
         }
     }
 
+    //vykresluje šipku do leva
     public static void DrawArrowLeft(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [0.25, 0.05, -0.35, 0.05, 0.25, -0.15];
@@ -122,6 +123,7 @@ public class Shapes
         context.DrawGeometry(brush, null, geometry);
     }
 
+    //vykresluje šipku do prava
     public static void DrawArrowRight(DrawingContext context, double scale, Point position, IBrush brush)
     {
         double[] px = [-0.25, -0.05, 0.35, -0.05, -0.25, 0.15];

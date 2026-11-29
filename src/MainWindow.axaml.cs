@@ -13,9 +13,12 @@ namespace SpaceTraffic
         {
             InitializeComponent();
 
+            //základní pozicování grafu, aby se to nemuselo dělat každý animační tick
             chart.IsVisible = false;
             chart.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
             chart.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+
+            //načtení grafu
             MainViewControl.LoadChart(chart);
         }
 

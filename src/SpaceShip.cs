@@ -8,7 +8,7 @@ namespace SpaceTraffic;
 
 public class SpaceShip
 {
-    public static string[] strategies = ["FULL", "IMMEDIATE", "MAX_LOADTIME"];
+    public static string[] strategies = ["FULL", "IMMEDIATE", "MAX_LOADTIME"];  //možné strategie lodě
 
     private readonly string name;   //název lodě
     private double speed;   //rychlost lodě
@@ -25,14 +25,14 @@ public class SpaceShip
     private double angle;   //úhel, který loď svírá vůči tělesu, které orbituje   
     private readonly Destinations destinations; //odkaz na instanci destinací
     private Vector transitVector;   //vektor, po kterém loď jede k cíli
-    private bool sendShip;  //true, pokud se loď na základě strategie rozhodne další den vyrazit na cestu
+    public bool sendShip;  //true, pokud se loď na základě strategie rozhodne další den vyrazit na cestu
     private int loadDays;   //počet dní, které loď nakládá. Potřebné pro MAX_LOADTIME strategii
-    private int countDaysTraveled;  //celkový počet dní, který potrvá lodi dotat se do cíle
-    private int allDaysTraveled;
+    private int countDaysTraveled;  //počet dní, které loď právě cestuje
+    private int allDaysTraveled;    //celkový počet dní, které loď právě cestuje (i po změně rychlosti)
     private double routeDays;   //počet dní, které již loď cestuje
     private double orbitRadius; //vzdálenost od tělesa, které loď obíhá
     private Geometry geometry;  //geometrie kruhu kolem lodě (pro lehčí vybrání lodě)
-    private List<Point> route;
+    private List<Point> route;  //list bodů, kudy loď letěla (protože loď letí téměř vždy rovně, přidávají se do tohoto listu body jen na začátku a pokud hráč změní rychlost lodě)
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -106,6 +106,11 @@ public class SpaceShip
     public AstroBody GetEnd()
     {
         return end;
+    }
+
+    public int GetItems()
+    {
+        return items;
     }
 
     public Geometry GetGeometry()
@@ -376,6 +381,7 @@ public class SpaceShip
         return (int)(routeDays - countDaysTraveled);
     }
 
+    //vrací počet dní, které loď momentálně cestuje
     public int GetDepartureDays()
     {
         return allDaysTraveled;
@@ -410,11 +416,13 @@ public class SpaceShip
             transferSpeed /= val;
     }
 
+    //mění strategie lodě
     public void ChangeStrategy(int val)
     {
         strategy = (strategy + val + 3) % 3;
     }
 
+    //změna maxLoadtime lodě
     public void ChangeMaxLoadTime(int val)
     {
         maxLoadtime += val;

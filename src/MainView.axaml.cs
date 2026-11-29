@@ -41,9 +41,9 @@ public partial class MainView: UserControl
     private double userScale;   //zvětšení podle uživatele (základní 1)
     private Point center;   //součet offsetu a Bounds.Center
     private bool isFollowing;   //true, pokud uživatel pronásleduje objekt
-    private bool clearMode;
-    private CartesianChart? chart;
-    private double objectWindowTextsHeight;
+    private bool clearMode; //toggle pro přehledné zobrazení bez všech informačních oken (zbyde jen okno právě zakliklého objektu a datum)
+    private CartesianChart? chart;  //odkaz na graf
+    private double objectWindowTextsHeight; //výška všech textů v postranním informačním okně (pro správnou pozici grafu)
 
     public MainView()
     {
@@ -188,6 +188,14 @@ public partial class MainView: UserControl
                     return;
                 }
 
+                Geometry? gg = selectedObject.GetGraphButton();
+                if (gg != null && gg.FillContains(pos))
+                {
+                    selectedObject.showRelativeGraph = !selectedObject.showRelativeGraph;
+                    PrepareChart();
+                    return;
+                }
+
                 for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
                 {
                     if (selectedObject.paramsBtns[i][0].FillContains(pos))
@@ -207,7 +215,10 @@ public partial class MainView: UserControl
             {
                 if (s.GetGeometry().FillContains(pos))
                 {
-                    selectedObject = new(s);
+                    if (selectedObject != null && selectedObject.HasSpaceShip() && selectedObject.GetSpaceShip() == s)
+                        break;
+
+                    selectedObject = new(s, date);
                     PrepareChart();
                     isFollowing = true;
                     return;
@@ -218,8 +229,9 @@ public partial class MainView: UserControl
             {
                 if (b.GetGeometry().FillContains(pos))
                 {
-                    if (b.WithoutProducts()) break;
-
+                    if (b.WithoutProducts() || selectedObject != null && selectedObject.HasAstroBody() && selectedObject.GetAstroBody() == b)
+                        break;
+                    
                     selectedObject = new(b, date);
                     PrepareChart();
                     isFollowing = true;
@@ -731,12 +743,6 @@ public partial class MainView: UserControl
         double lineSIze = textSize;
         Point windowLD = new((b.pos.X - pointLenght) * scale + center.X - maxWidth - barwidth - lineSIze, (b.pos.Y - pointLenght) * scale + center.Y - lineSIze);
 
-        /*windowLD = TestWindowBounds(
-                        windowLD, 
-                        maxWidth, 
-                        height
-                    );*/
-
         if (!b.WithoutProducts())
             DrawWhBar(
                 context,
@@ -790,8 +796,6 @@ public partial class MainView: UserControl
         
         double height = name.Height + whStr.Height + dockedStr.Height;
 
-        /*windowLD = TestWindowBounds(windowLD, maxWidth + height / 5, height);*/
-
         double barwidth = height / 5;
 
         DrawWhBar(
@@ -824,29 +828,6 @@ public partial class MainView: UserControl
         
         context.DrawText(name, new Point(windowLD.X + margin, windowLD.Y - height));
     }
-
-    //pokud je info okno mimo okno aplikace, posune ho aby bylo vidět
-    /*private Point TestWindowBounds(Point wLD, double w, double h)
-    {
-        double rx = wLD.X;
-        double ry = wLD.Y;
-
-        if (wLD.X + w > Bounds.Width)
-        {
-            rx = Bounds.Width - w;
-        }
-        else if (wLD.X < 0)
-        {
-            rx = 0;
-        }
-
-        if (wLD.Y - h < 0)
-        {
-            ry = h;
-        }
-
-        return new Point(rx, ry);
-    }*/
 
     //vykreslí pozadí, ohraničení info okna a čáru z objektu
     private void DrawInfoWindowOutline(DrawingContext context, Point windowFrom, Point windowTo, double barwidth)
@@ -969,7 +950,7 @@ public partial class MainView: UserControl
             topLeft, 
             new Point(
                 topLeft.X + width, 
-                topLeft.Y + name.Height * 2 + (paramTexts.Count + infos.Count + 1) * infos[0].Height + width
+                topLeft.Y + name.Height * 3 + (paramTexts.Count + infos.Count + 3) * infos[0].Height + width
             ), 
             0
         );
@@ -1004,6 +985,10 @@ public partial class MainView: UserControl
 
         currentHeight += infoTextHeight;
 
+        var paramsTitle = NewText("Parameters", textSize * 1.5);
+        context.DrawText(paramsTitle, new Point(topLeft.X + (width - paramsTitle.Width) / 2, currentHeight));
+        currentHeight += paramsTitle.Height;
+
         for (int i = 0; i < paramTexts.Count; i++)
         {
             context.DrawText(paramTexts[i], new Point(topLeft.X + padding, currentHeight));
@@ -1018,8 +1003,29 @@ public partial class MainView: UserControl
 
         var graphName = NewText("Graph of units over time", textSize * 1.5);
         context.DrawText(graphName, new Point(topLeft.X + (width - graphName.Width) / 2, currentHeight + graphName.Height / 2));
+        currentHeight += graphName.Height;
 
-        objectWindowTextsHeight = currentHeight + graphName.Height;
+        if (selectedObject.HasSpaceShip())
+        {
+            currentHeight += infoTextHeight;
+
+            var changeG = NewText("Relative graph:", textSize);
+            context.DrawText(changeG, new Point(topLeft.X + padding, currentHeight));
+
+            tempPoint = new(topLeft.X + padding + changeG.Width + 10, currentHeight);
+            Geometry GraphButton = new RectangleGeometry(
+                new Rect(tempPoint.X, tempPoint.Y, infoTextHeight, infoTextHeight)
+            );
+            selectedObject.SetGraphButton(GraphButton);
+            context.DrawGeometry(null, new Pen(Brushes.White, 2), GraphButton);
+
+            if (selectedObject.showRelativeGraph)
+                Shapes.DrawCheck(context, infoTextHeight, new(tempPoint.X + infoTextHeight / 2, tempPoint.Y + infoTextHeight / 2), Brushes.White);
+
+            currentHeight += infoTextHeight;
+        }
+
+        objectWindowTextsHeight = currentHeight;
     }
 
     //vykresluje tlačítka pro změnu parametrů
@@ -1069,22 +1075,44 @@ public partial class MainView: UserControl
         );
     }
 
+    //připraví graf pro správné zobrazení
     private void PrepareChart()
     {
         var currentChart = chart;
         var currentObject = selectedObject;
         if (currentChart == null || currentObject == null) return;
 
-        var series = new List<ISeries>
+        var series = new List<ISeries>();
+
+        if (currentObject.HasAstroBody())
         {
-            new LineSeries<int>()
+            series.Add(
+                new LineSeries<int>()
+                {
+                    Name = "units",
+                    Values = currentObject.GetItemsCount(),
+                    GeometrySize = 0,
+                    LineSmoothness = 0
+                }
+            );
+        }
+        else
+        {
+            string[] names = ["On route", "Loading", "Unloading"];
+            for (int i = 0; i < 3; i++)
             {
-                Name = "units",
-                Values = currentObject.GetItemsCount(),
-                GeometrySize = 0,
-                LineSmoothness = 0
+                series.Add(
+                    new LineSeries<int?>()
+                    {
+                        Name = names[i],
+                        Values = currentObject.GetItemsShip(i),
+                        GeometrySize = 0,
+                        LineSmoothness = 0,
+                        YToolTipLabelFormatter = currentObject.showRelativeGraph ? (x) => $"{x.Coordinate.PrimaryValue:#}%" : null,
+                    }
+                );
             }
-        };
+        }
 
         currentChart.Series = series;
 
@@ -1096,19 +1124,26 @@ public partial class MainView: UserControl
                 NameTextSize = textSize * 0.8,
                 TextSize = textSize * 0.8,
                 Labels = currentObject.GetDateTimes(),
-                LabelsRotation = -45
+                LabelsRotation = -60
             }
         ];
 
-        int? maxl = null;
-        if (currentObject.HasAstroBody())
+        int maxl;
+        if (currentObject.HasSpaceShip())
+        {
+            if (currentObject.showRelativeGraph)
+                maxl = 100;
+            else 
+                maxl = currentObject.GetSpaceShip().GetCapacity();
+        }
+        else
             maxl = currentObject.GetAstroBody().GetWarehouseMax();
 
         currentChart.YAxes =
         [
             new Axis()
             {
-                Name = "Number of units",
+                Name = currentObject.HasSpaceShip() && currentObject.showRelativeGraph ? "Percentage of units" : "Number of units",
                 NameTextSize = textSize * 0.8,
                 TextSize = textSize * 0.8,
                 MinLimit = 0,
@@ -1117,11 +1152,12 @@ public partial class MainView: UserControl
         ];
     }
 
+    //zobrazuje (skrývá) a dává velikost a pozici grafu
     private void ShowChart()
     {
         if (chart == null) return;
 
-        if (selectedObject == null)
+        if (selectedObject == null || clearMode)
         {
             chart.IsVisible = false;
             return;

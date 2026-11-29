@@ -2,7 +2,11 @@
     - Zlepšete `vizuální reprezentaci transportních lodí` pomocí vlastní vektorové kresby
     - Rozlište různé typy lodí (tvarem a případně i barvou) podle jejich `parametrů speed a capacity`.
 
-- Graf transportu `3 body`
+- <mark>Optimální pohyby transportních lodí 3 body</mark>
+    - Zajistěte, aby `délky trajektorií` transportních lodí byly co nejmenší
+    - Toto vyžaduje, aby transportní loď vesmírné těleso „nenaháněla“, ale rovnou vyrazila na místo, kam se vesmírné těleso dostane ve stejný čas jako loď.
+
+- <mark>Graf transportu 3 body</mark>
     - Přidejte `graf časového průběhu naložení transportní lodě` (od okamžiku výběru lodě)
     - `vizuálně odlište časové úseky` pohybu lodi od časových úseků pro vykládku a nakládku
     - Umožněte `přepínání` mezi absolutním počtem jednotek a relativním (%) vůči maximální kapacitě.
@@ -30,10 +34,6 @@
     - Zlepšete vizuální reprezentace vesmírných těles tak, aby na první pohled bylo poznat, zda se jedná o hvězdu, planetu, měsíc nebo asteroid
     - optimálně také tak, aby notoricky známá vesmírná tělesa (např. Země, Měsíc) byla z vizuální reprezentace rozpoznatelná
     - můžete např. využít dostupné vektorové nebo rastrové obrázky.
-
-- Optimální pohyby transportních lodí `3 body`
-    - Zajistěte, aby `délky trajektorií` transportních lodí byly co nejmenší
-    - Toto vyžaduje, aby transportní loď vesmírné těleso „nenaháněla“, ale rovnou vyrazila na místo, kam se vesmírné těleso dostane ve stejný čas jako loď.
 
 - Výběr více transportních lodí `2 body`
     - Rozšiřte aplikaci o možnost `přidávat do množiny vybraných transportních lodí a odebírat z ní`

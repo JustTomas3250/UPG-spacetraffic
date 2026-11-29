@@ -20,9 +20,9 @@ public class AstroBody
     public Point pos;   //pozice tělesa
     private double distanceFromCenter;  //vzdálenost tělesa od středu (pro přepočtení velikosti objeků, aby se vešly do okna aplikace)
     private readonly Color color;   //barva tělesa
-    private Geometry geometry;
-    private int recievedItems;
-    private int producedItems;
+    private Geometry geometry;  //geometrie tělesa
+    private int recievedItems;  //celkový počet "dovezlých" jednotek loděma
+    private int producedItems;  //celkový počet vyprodukovaných jednotek
 
     public AstroBody(
         string name, string type, double size, double orbitRadius, double angle, double angularSpeed, 
@@ -207,6 +207,7 @@ public class AstroBody
         return n;
     }
 
+    //přidává jednotky dovezené loděmi
     public void AddRecievedItems(int n)
     {
         recievedItems += n;
@@ -243,6 +244,7 @@ public class AstroBody
         ];
     }
 
+    //mění max. kapacitu planety
     public void ChangeWarehouseMax(double val)
     {
         warehouseMax *= val;
@@ -251,6 +253,7 @@ public class AstroBody
             warehouseMax /= val;
     }
 
+    //mění minimální poč. jednotek vyprodukovaných za 1 den
     public void ChangeProdMin(double val)
     {
         prodMin *= val;
@@ -261,6 +264,7 @@ public class AstroBody
             prodMin = prodMax - 1;
     }
 
+    //mění maximální poč. jednotek vyprodukovaných za 1 den
     public void ChangeProdMax(double val)
     {
         prodMax *= val;
