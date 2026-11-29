@@ -3,10 +3,12 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SpaceTraffic;assembly=SpaceTraffic"
+        xmlns:lc="using:LiveChartsCore.SkiaSharpView.Avalonia"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
         x:Class="SpaceTraffic.MainWindow"
         Title="A25B0376P - Semestrální práce KIV/UPG 2026/2027">
   <Grid>
     <local:MainView x:Name="MainViewControl"/>
+    <lc:CartesianChart Name="chart" Grid.Row="0"/>
   </Grid>
 </Window>

@@ -12,6 +12,11 @@ namespace SpaceTraffic
         public MainWindow()
         {
             InitializeComponent();
+
+            chart.IsVisible = false;
+            chart.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+            chart.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            MainViewControl.LoadChart(chart);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)

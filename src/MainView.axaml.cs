@@ -7,6 +7,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Avalonia;
+using LiveChartsCore.SkiaSharpView.VisualElements;
 
 namespace SpaceTraffic;
 
@@ -38,6 +42,8 @@ public partial class MainView: UserControl
     private Point center;   //součet offsetu a Bounds.Center
     private bool isFollowing;   //true, pokud uživatel pronásleduje objekt
     private bool clearMode;
+    private CartesianChart? chart;
+    private double objectWindowTextsHeight;
 
     public MainView()
     {
@@ -52,6 +58,7 @@ public partial class MainView: UserControl
         userScale = 1;
         isFollowing = false;
         clearMode = false;
+        objectWindowTextsHeight = 0;
 
         //časovač animace
         lastFrame = Environment.TickCount;
@@ -83,6 +90,11 @@ public partial class MainView: UserControl
         {
             error = e.Message;
         }
+    }
+
+    public void LoadChart(CartesianChart chart)
+    {
+        this.chart = chart;
     }
 
     //Vykreslování
@@ -196,6 +208,7 @@ public partial class MainView: UserControl
                 if (s.GetGeometry().FillContains(pos))
                 {
                     selectedObject = new(s);
+                    PrepareChart();
                     isFollowing = true;
                     return;
                 }
@@ -207,7 +220,8 @@ public partial class MainView: UserControl
                 {
                     if (b.WithoutProducts()) break;
 
-                    selectedObject = new ObjectWindow(b, date);
+                    selectedObject = new(b, date);
+                    PrepareChart();
                     isFollowing = true;
                     return;
                 }
@@ -385,6 +399,8 @@ public partial class MainView: UserControl
         {
             offset = -selectedObject.GetPosition() * initialScale * userScale;
         }
+
+        ShowChart();
 
         if (paused) {
             InvalidateVisual();
@@ -896,7 +912,7 @@ public partial class MainView: UserControl
     {
         if (selectedObject == null || clearMode) return;
 
-        double width = textSize * 18;
+        double width = textSize * 22;
         Point topLeft = new(Bounds.Width - width - 5, 5);
 
         //vytvoření textů
@@ -948,7 +964,15 @@ public partial class MainView: UserControl
 
         //nakreslení pozadí + zavírání
 
-        DrawInfoWindowOutline(context, topLeft, new Point(topLeft.X + width, topLeft.Y + name.Height + width), 0);
+        DrawInfoWindowOutline(
+            context, 
+            topLeft, 
+            new Point(
+                topLeft.X + width, 
+                topLeft.Y + name.Height * 2 + (paramTexts.Count + infos.Count + 1) * infos[0].Height + width
+            ), 
+            0
+        );
 
         double closeSize = textSize * 2;
 
@@ -991,6 +1015,11 @@ public partial class MainView: UserControl
 
             currentHeight += infoTextHeight;
         }
+
+        var graphName = NewText("Graph of units over time", textSize * 1.5);
+        context.DrawText(graphName, new Point(topLeft.X + (width - graphName.Width) / 2, currentHeight + graphName.Height / 2));
+
+        objectWindowTextsHeight = currentHeight + graphName.Height;
     }
 
     //vykresluje tlačítka pro změnu parametrů
@@ -1038,5 +1067,70 @@ public partial class MainView: UserControl
             size,
             brush
         );
+    }
+
+    private void PrepareChart()
+    {
+        var currentChart = chart;
+        var currentObject = selectedObject;
+        if (currentChart == null || currentObject == null) return;
+
+        var series = new List<ISeries>
+        {
+            new LineSeries<int>()
+            {
+                Name = "units",
+                Values = currentObject.GetItemsCount(),
+                GeometrySize = 0,
+                LineSmoothness = 0
+            }
+        };
+
+        currentChart.Series = series;
+
+        currentChart.XAxes =
+        [
+            new Axis()
+            {
+                Name = "Date",
+                NameTextSize = textSize * 0.8,
+                TextSize = textSize * 0.8,
+                Labels = currentObject.GetDateTimes(),
+                LabelsRotation = -45
+            }
+        ];
+
+        int? maxl = null;
+        if (currentObject.HasAstroBody())
+            maxl = currentObject.GetAstroBody().GetWarehouseMax();
+
+        currentChart.YAxes =
+        [
+            new Axis()
+            {
+                Name = "Number of units",
+                NameTextSize = textSize * 0.8,
+                TextSize = textSize * 0.8,
+                MinLimit = 0,
+                MaxLimit = maxl
+            }
+        ];
+    }
+
+    private void ShowChart()
+    {
+        if (chart == null) return;
+
+        if (selectedObject == null)
+        {
+            chart.IsVisible = false;
+            return;
+        }
+
+        chart.IsVisible = true;
+
+        chart.Width = textSize * 22 - 10;
+        chart.Height = chart.Width;
+        chart.Margin = new Thickness(5, objectWindowTextsHeight);
     }
 }

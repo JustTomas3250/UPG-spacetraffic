@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Avalonia.Media;
 using Avalonia;
 
@@ -9,8 +10,9 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
 {
     private AstroBody? astroBody;   //odkaz na těleso
     private SpaceShip? spaceShip;   //odkaz na loď
-    private DateTime beginDate; //datum vybrání lodi (pro začátek grafu)
-    private List<int> itemsCount = [];  //list hodnot itemů pro graf
+    private ObservableCollection<int> itemsCount = [];  //list hodnot itemů pro graf
+    private ObservableCollection<string> dateList = [];
+    private DateTime lastDate;
     private Geometry? closeBtn; //geometrie tlačítka na zavření okna
     private Geometry? followBtn;    //geometrie tlačítka na pronásledování objektu
     public List<Geometry[]> paramsBtns = [];    //List tlačítek pro změnu parametrů
@@ -20,7 +22,8 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
     public ObjectWindow(AstroBody astroBody, DateTime beginDate)
     {
         this.astroBody = astroBody;
-        this.beginDate = beginDate;
+        lastDate = beginDate;
+        dateList.Add(lastDate.GetDateTimeFormats()[0]);
         itemsCount.Add(astroBody.GetWarehouse());
     }
 
@@ -54,6 +57,16 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
         if (spaceShip == null) throw new Exception("Non-existent instance SpaceShip");
 
         return spaceShip;
+    }
+
+    public ObservableCollection<int> GetItemsCount()
+    {
+        return itemsCount;
+    }
+
+    public ObservableCollection<string> GetDateTimes()
+    {
+        return dateList;
     }
 
     public Geometry? GetCloseBtn()
@@ -103,6 +116,9 @@ public class ObjectWindow   //zobrazení okna pro vybrané těleso/loď
         {
             itemsCount.Add(GetAstroBody().GetWarehouse());
         }
+
+        dateList.Add(lastDate.AddDays(1).GetDateTimeFormats()[0]);
+        lastDate = lastDate.AddDays(1);
     }
 
     //změna některého parametru
