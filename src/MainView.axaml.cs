@@ -45,6 +45,9 @@ public partial class MainView: UserControl
     private CartesianChart? chart;  //odkaz na graf
     private double objectWindowTextsHeight; //výška všech textů v postranním informačním okně (pro správnou pozici grafu)
     private HeatMap? heatMap;   //odkaz na třídu kontrolující heat mapu
+    private static readonly Cursor handCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor arrowCursor = new(StandardCursorType.Arrow);
+
 
     public MainView()
     {
@@ -146,7 +149,97 @@ public partial class MainView: UserControl
 
         DrawSelectedInfo(context);
 
-        DrawTime(context);
+        DrawLeftWindow(context);
+    }
+
+    private Action? ButtonActions(Point pos)
+    {
+        for (int i = 0; i < timeBtns.Length; i++)
+        {
+            if (timeBtns[i].FillContains(pos))
+            {
+                return () => HandleTimeBtns(i);
+            }
+        }
+
+        for (int i = 0; i < scaleBtns.Length; i++)
+        {
+            if (scaleBtns[i].FillContains(pos))
+            {
+                return () => ChangeUserScale(1.1 - (i / 5.0));
+            }
+        }
+        
+        if (selectedObject != null)
+        {
+            Geometry? gs = selectedObject.GetCloseBtn();
+            if (gs != null && gs.FillContains(pos))
+            {
+                return () => selectedObject = null;
+            }
+
+            Geometry? gf = selectedObject.GetFollowBtn();
+            if (gf != null && gf.FillContains(pos))
+            {
+                return () => isFollowing = !isFollowing;
+            }
+
+            Geometry? gg = selectedObject.GetGraphButton();
+            if (gg != null && gg.FillContains(pos))
+            {
+                return () =>
+                {
+                    selectedObject.showRelativeGraph = !selectedObject.showRelativeGraph;
+                    PrepareChart();
+                };
+            }
+
+            for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
+            {
+                if (selectedObject.paramsBtns[i][0].FillContains(pos))
+                {
+                    return () => selectedObject.ChangeParam(i, 1);
+                }
+                if (selectedObject.paramsBtns[i][1].FillContains(pos))
+                {
+                    return () => selectedObject.ChangeParam(i, -1);
+                }
+            }
+        }
+
+        foreach (SpaceShip s in data.GetSpaceShips())
+        {
+            if (s.GetGeometry().FillContains(pos))
+            {
+                if (selectedObject != null && selectedObject.HasSpaceShip() && selectedObject.GetSpaceShip() == s)
+                    break;
+
+                return () =>
+                {
+                    selectedObject = new(s, date);
+                    PrepareChart();
+                    isFollowing = true;
+                };
+            }
+        }
+
+        foreach (AstroBody b in data.GetBodies())
+        {
+            if (b.GetGeometry().FillContains(pos))
+            {
+                if (b.WithoutProducts() || selectedObject != null && selectedObject.HasAstroBody() && selectedObject.GetAstroBody() == b)
+                    break;
+                
+                return () =>
+                {
+                    selectedObject = new(b, date);
+                    PrepareChart();
+                    isFollowing = true;
+                };
+            }
+        }
+
+        return null;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -158,89 +251,11 @@ public partial class MainView: UserControl
 
         if (point.Properties.IsLeftButtonPressed)
         {
-            for (int i = 0; i < timeBtns.Length; i++)
+            var action = ButtonActions(pos);
+            if (action != null)
             {
-                if (timeBtns[i].FillContains(pos))
-                {
-                    HandleTimeBtns(i);
-                    return;
-                }
-            }
-
-            for (int i = 0; i < scaleBtns.Length; i++)
-            {
-                if (scaleBtns[i].FillContains(pos))
-                {
-                    ChangeUserScale(1.1 - (i / 5.0));
-                    return;
-                }
-            }
-            
-            if (selectedObject != null)
-            {
-                Geometry? gs = selectedObject.GetCloseBtn();
-                if (gs != null && gs.FillContains(pos))
-                {
-                    selectedObject = null;
-                    return;
-                }
-
-                Geometry? gf = selectedObject.GetFollowBtn();
-                if (gf != null && gf.FillContains(pos))
-                {
-                    isFollowing = !isFollowing;
-                    return;
-                }
-
-                Geometry? gg = selectedObject.GetGraphButton();
-                if (gg != null && gg.FillContains(pos))
-                {
-                    selectedObject.showRelativeGraph = !selectedObject.showRelativeGraph;
-                    PrepareChart();
-                    return;
-                }
-
-                for (int i = 0; i < selectedObject.paramsBtns.Count; i++)
-                {
-                    if (selectedObject.paramsBtns[i][0].FillContains(pos))
-                    {
-                        selectedObject.ChangeParam(i, 1);
-                        return;
-                    }
-                    if (selectedObject.paramsBtns[i][1].FillContains(pos))
-                    {
-                        selectedObject.ChangeParam(i, -1);
-                        return;
-                    }
-                }
-            }
-
-            foreach (SpaceShip s in data.GetSpaceShips())
-            {
-                if (s.GetGeometry().FillContains(pos))
-                {
-                    if (selectedObject != null && selectedObject.HasSpaceShip() && selectedObject.GetSpaceShip() == s)
-                        break;
-
-                    selectedObject = new(s, date);
-                    PrepareChart();
-                    isFollowing = true;
-                    return;
-                }
-            }
-
-            foreach (AstroBody b in data.GetBodies())
-            {
-                if (b.GetGeometry().FillContains(pos))
-                {
-                    if (b.WithoutProducts() || selectedObject != null && selectedObject.HasAstroBody() && selectedObject.GetAstroBody() == b)
-                        break;
-                    
-                    selectedObject = new(b, date);
-                    PrepareChart();
-                    isFollowing = true;
-                    return;
-                }
+                action();
+                return;
             }
         }
 
@@ -272,7 +287,10 @@ public partial class MainView: UserControl
 
             offset += e.GetPosition(this) - draggedFrom;
             draggedFrom = e.GetPosition(this);
+            return;
         }
+
+        Cursor = ButtonActions(e.GetPosition(this)) != null ? handCursor : arrowCursor;
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -480,7 +498,7 @@ public partial class MainView: UserControl
     }
 
     //vykresluje datum, rychlost simulace a tlačítka pro ovládání času
-    private void DrawTime(DrawingContext context)
+    private void DrawLeftWindow(DrawingContext context)
     {
         var dateText = NewText(date.GetDateTimeFormats()[0], textSize * 2);
 
@@ -492,39 +510,96 @@ public partial class MainView: UserControl
 
         var timeText = NewText(timeStr, textSize / 1.3);
 
-        double btnHeight = dateText.Height + timeText.Height;
+        var scaleTitle = NewText("Scaling:", textSize);
+
+        var hmTitle = NewText("Heat map legend:", textSize);
+
+        var hmDesc = NewText("Relative ship traffic density", textSize / 1.5);
+
+        FormattedText[] hmX = [
+            NewText("low", textSize / 2),
+            NewText("medium", textSize / 2),
+            NewText("high", textSize / 2)
+        ];
+
         double btnR = textSize;
         double space = dateText.Width / 5.0;
 
-        Point infoWindowRD = new(Math.Max(dateText.Width, timeText.Width) + 15, dateText.Height + 5 + timeText.Height + btnR * 4);
+        double hmHeigth = textSize;
+
+        Point infoWindowRD = new(
+            Math.Max(dateText.Width, timeText.Width) + 15,
+            dateText.Height + 10 + timeText.Height + btnR * 4 + scaleTitle.Height + hmTitle.Height + hmDesc.Height  + hmHeigth + hmX[0].Height
+        );
 
         if (clearMode)
             infoWindowRD = new(dateText.Width + 15, dateText.Height + 5);
 
         DrawInfoWindowOutline(context, new(5, 5), infoWindowRD, 0);
 
-        context.DrawText(dateText, new Point(10, 5));
+        double height = 5;
+
+        context.DrawText(dateText, new Point(10, height));
+
+        height += dateText.Height;
 
         if (clearMode) return;
 
-        context.DrawText(timeText, new Point(10, dateText.Height));
+        context.DrawText(timeText, new Point(10, height));
+
+        height += timeText.Height;
 
         timeBtns = new Geometry[5];
 
         for (int i = 0; i < timeBtns.Length; i++)
         {
-            timeBtns[i] = new EllipseGeometry(new Rect(space * i + 10, btnHeight, btnR * 2, btnR * 2));
+            timeBtns[i] = new EllipseGeometry(new Rect(space * i + 10, height, btnR * 2, btnR * 2));
             //context.DrawGeometry(Brushes.Red, null, timeBtns[i]);
-            Shapes.DrawTimeButtons(context, btnR * 2, new Point(space * i + 10 + btnR, btnHeight + btnR), i, paused, Brushes.White, Brushes.Gray);
+            Shapes.DrawTimeButtons(context, btnR * 2, new Point(space * i + 10 + btnR, height + btnR), i, paused, Brushes.White, Brushes.Gray);
         }
+        height += 2 * btnR;
 
-        scaleBtns[0] = new EllipseGeometry(new Rect(10, btnHeight + 2 * btnR, 2 * btnR, 2 * btnR));
+        context.DrawText(scaleTitle, new(10, height));
+        height += scaleTitle.Height;
+
+        scaleBtns[0] = new EllipseGeometry(new Rect(10, height, 2 * btnR, 2 * btnR));
         //context.DrawGeometry(Brushes.Red, null, scaleBtns[0]);
-        Shapes.DrawPlus(context, btnR * 2, new(btnR + 10, btnHeight + 3 * btnR), Brushes.White);
+        Shapes.DrawPlus(context, btnR * 2, new(btnR + 10, height + btnR), Brushes.White);
 
-        scaleBtns[1] = new EllipseGeometry(new Rect(10 + space, btnHeight + 2 * btnR, 2 * btnR, 2 * btnR));
+        scaleBtns[1] = new EllipseGeometry(new Rect(10 + space, height, 2 * btnR, 2 * btnR));
         //context.DrawGeometry(Brushes.Red, null, scaleBtns[1]);
-        Shapes.DrawMinus(context, btnR * 2, new(btnR + 10 + space, btnHeight + 3 * btnR), Brushes.White);
+        Shapes.DrawMinus(context, btnR * 2, new(btnR + 10 + space, height + btnR), Brushes.White);
+
+        height += 2 * btnR;
+
+        context.DrawText(hmTitle, new(10, height));
+        height += hmTitle.Height;
+
+        context.DrawText(hmDesc, new(10, height));
+        height += hmDesc.Height;
+
+        context.DrawText(hmX[0], new(10, height));
+        context.DrawText(hmX[1], new((infoWindowRD.X - 5 - hmX[1].Width) / 2.0, height));
+        context.DrawText(hmX[2], new(infoWindowRD.X - hmX[2].Width, height - 5));
+        height += hmX[0].Height;
+
+        var hmBrush = new LinearGradientBrush()
+        {
+            StartPoint = new RelativePoint(5, 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(infoWindowRD.X, 0, RelativeUnit.Absolute),
+            GradientStops =
+            [
+                new GradientStop(Color.FromRgb(  0,   0,   0),     0),
+                new GradientStop(Color.FromRgb(  0,   0, 255), 1/6.0),
+                new GradientStop(Color.FromRgb(  0, 255, 255), 2/6.0),
+                new GradientStop(Color.FromRgb(  0, 255,   0), 3/6.0),
+                new GradientStop(Color.FromRgb(255, 255,   0), 4/6.0),
+                new GradientStop(Color.FromRgb(255,   0,   0), 5/6.0),
+                new GradientStop(Color.FromRgb(128,   0,   0),     1)
+            ]
+        };
+
+        context.FillRectangle(hmBrush, new Rect(6, height, infoWindowRD.X - 7, hmHeigth));
     }
 
     //vykresluje trajektorie planet
@@ -843,7 +918,7 @@ public partial class MainView: UserControl
     private void DrawInfoWindowOutline(DrawingContext context, Point windowFrom, Point windowTo, double barwidth)
     {
         Pen pen = new(Brushes.White, 2);
-        IBrush rectBrush = new SolidColorBrush(Color.FromArgb(69, 69, 69, 200));
+        IBrush rectBrush = new SolidColorBrush(Color.FromArgb(120, 13, 95, 170));
 
         double rad = textSize / 5;
 

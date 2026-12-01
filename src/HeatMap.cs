@@ -46,6 +46,11 @@ public class HeatMap
         }
     }
 
+    public int GetMax()
+    {
+        return (int)max;
+    }
+
     //Zjišťuje, zda nějaká raketa nezměnila pozici a případně dopočítá všechna pole, kde teoreticky byla
     public void Update()
     {
