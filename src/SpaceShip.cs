@@ -33,6 +33,7 @@ public class SpaceShip
     private double orbitRadius; //vzdálenost od tělesa, které loď obíhá
     private Geometry geometry;  //geometrie kruhu kolem lodě (pro lehčí vybrání lodě)
     private List<Point> route;  //list bodů, kudy loď letěla (protože loď letí téměř vždy rovně, přidávají se do tohoto listu body jen na začátku a pokud hráč změní rychlost lodě)
+    public Point heatMapPos;    //pozice (v matrixu heat mapy), kde byla loď při poslední aktualizaci heat mapy
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -57,6 +58,7 @@ public class SpaceShip
         orbitRadius = start.GetSize() * 1.5;
         geometry = new EllipseGeometry();
         route = [];
+        heatMapPos = new(-1, -1);
     }
     public string GetName()
     {

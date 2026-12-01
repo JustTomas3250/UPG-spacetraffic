@@ -44,6 +44,7 @@ public partial class MainView: UserControl
     private bool clearMode; //toggle pro přehledné zobrazení bez všech informačních oken (zbyde jen okno právě zakliklého objektu a datum)
     private CartesianChart? chart;  //odkaz na graf
     private double objectWindowTextsHeight; //výška všech textů v postranním informačním okně (pro správnou pozici grafu)
+    private HeatMap? heatMap;   //odkaz na třídu kontrolující heat mapu
 
     public MainView()
     {
@@ -80,6 +81,7 @@ public partial class MainView: UserControl
         {
             data = new Data("../data/" + scenario);
             data.ReadData();
+            heatMap = new(data);
         }
         catch (FileNotFoundException e)
         {
@@ -121,6 +123,8 @@ public partial class MainView: UserControl
         shipSize = scale / 10;
 
         context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
+
+        heatMap?.DrawHeatmap(context, center, scale);
 
         DrawTrajectories(context);
 
@@ -296,17 +300,21 @@ public partial class MainView: UserControl
             offset = new(0, 0);
             isFollowing = false;
         }
-        else if (e.Key == Key.C)
+        else if (e.Key == Key.C)    //toggle módu bez popisků
         {
             clearMode = !clearMode;
         }
-        else if (e.Key == Key.F)
+        else if (e.Key == Key.F)    //začne pronásledovat zvolený objekt
         {
             isFollowing = true;
         }
-        else if (e.Key == Key.Space)
+        else if (e.Key == Key.Space)    //zastaví čas
         {
             HandleTimeBtns(2);
+        }
+        else if (e.Key == Key.M)    //zobrazí mapu
+        {
+            heatMap?.show = !heatMap.show;
         }
     }
 
@@ -438,6 +446,8 @@ public partial class MainView: UserControl
         {
             s.MoveShip(s.GetSpeed() * elapsed);
         }
+
+        heatMap?.Update();
 
         InvalidateVisual();
     }
@@ -1152,7 +1162,7 @@ public partial class MainView: UserControl
         ];
     }
 
-    //zobrazuje (skrývá) a dává velikost a pozici grafu
+    //zobrazuje (skrývá) graf a dává mu velikost a pozici
     private void ShowChart()
     {
         if (chart == null) return;
