@@ -85,6 +85,7 @@ public partial class MainView: UserControl
             data = new Data("../data/" + scenario);
             data.ReadData();
             heatMap = new(data);
+            data.SetShipsVisual();
         }
         catch (FileNotFoundException e)
         {
@@ -349,9 +350,9 @@ public partial class MainView: UserControl
         double oldUserScale = userScale;
         userScale *= val;
 
-        if (userScale > 20)
+        if (userScale > 25)
         {
-            userScale = 20;
+            userScale = 25;
         }
         if (userScale < 0.1)
         {
@@ -783,7 +784,7 @@ public partial class MainView: UserControl
 
             s.SetGeometry(new EllipseGeometry(new Rect(shipCenter.X - circleSize / 2.0, shipCenter.Y - circleSize / 2.0, circleSize, circleSize)));
             //context.DrawGeometry(Brushes.Red, null, s.GetGeometry());
-            Shapes.DrawShip(context, shipSize, shipCenter, Brushes.White, s.GetDirection(), s.ShipType());
+            Shapes.DrawShip(context, shipSize, shipCenter, s.GetDirection(), s.GetShipType());
         }
     }
 

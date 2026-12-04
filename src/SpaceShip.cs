@@ -34,6 +34,7 @@ public class SpaceShip
     private Geometry geometry;  //geometrie kruhu kolem lodě (pro lehčí vybrání lodě)
     private List<Point> route;  //list bodů, kudy loď letěla (protože loď letí téměř vždy rovně, přidávají se do tohoto listu body jen na začátku a pokud hráč změní rychlost lodě)
     public Point heatMapPos;    //pozice (v matrixu heat mapy), kde byla loď při poslední aktualizaci heat mapy
+    private int[] shipType; //vzhled lodi (2D pole, 1. pozice je tvar, 2. barva)
 
     public SpaceShip(string name, double speed, AstroBody start, int capacity, int transferSpeed, string strategy, int maxLoadtime, Destinations destinations)
     {
@@ -59,6 +60,7 @@ public class SpaceShip
         geometry = new EllipseGeometry();
         route = [];
         heatMapPos = new(-1, -1);
+        shipType = [0, 0];
     }
     public string GetName()
     {
@@ -369,12 +371,14 @@ public class SpaceShip
         }
     }
 
-    //vrací číslo uvádějící index typu lodě (tvaru lodě)
-    public int ShipType()
+    public void SetShipType(int t, int c)
     {
-        if (strategy == 1)
-            return 0;
-        return 1;
+        shipType = [t, c];
+    }
+
+    public int[] GetShipType()
+    {
+        return shipType;
     }
 
     //vrací počet dní, kolik bude ještě loď na cestě

@@ -16,6 +16,8 @@ public class Data(string fileName)
     private int lineNum = 0;    //projížděný řádek scénáře pro lepší error zprávy
     private readonly string[] types = ["star", "planet", "asteroid", "moon"];   //list všech možných typů vesmírných těles
     private readonly string[] strategies = ["FULL", "IMMEDIATE", "MAX_LOADTIME"];   //list všech možných stretegií lodí
+    private double totSpeed = 0;    //výpočet průměrů rychlostí lodí (pro vzhled lodí)
+    private int totCapacity = 0;    //výpočet průměru kapacit lodí (pro vzhled)
 
     public List<AstroBody> GetBodies()
     {
@@ -254,5 +256,34 @@ public class Data(string fileName)
             new SpaceShip(name, speed, body, capacity, transferSpeed, strategy, maxLoadtime, destinations
             )
         );
+
+        totCapacity += capacity;
+        totSpeed += speed;
+    }
+
+    //každé lodi přidá její vzhled (barva + tvar)
+    public void SetShipsVisual()
+    {
+        double avgSpeed = totSpeed / spaceShips.Count;
+        decimal avgCapacity = totCapacity / spaceShips.Count;
+
+        foreach (SpaceShip s in spaceShips)
+        {
+            int type = 0;
+            if (s.GetCapacity() < avgCapacity)
+                type = 2;
+            if (s.GetSpeed() < avgSpeed)
+                type += 1;
+
+            string strat = s.GetStrategy();
+            int stratType = 0;
+
+            if (strat.Equals("IMMEDIATE"))
+                stratType = 1;
+            else if (strat.Equals("MAX_LOADTIME"))
+                stratType = 2;
+
+            s.SetShipType(type, stratType);
+        }
     }
 }
