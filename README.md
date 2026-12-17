@@ -1,23 +1,113 @@
-Tento projekt tvoří kostru semestrální práce KIV/UPG 2026/2027 a je k dispozici ke stažení na https://gitlab.kiv.zcu.cz/UPG/spacetraffic.git. 
+# SpaceTraffic
 
-Projekt je plně využitelný pro studenty, kteří se rozhodnou semestrální práci vypracovat v C#, a to s využitím Avalonia UI nebo WinForms. Tito studenti jednoduše přejmenují src/SpaceTraffic_Avalonia nebo src/SpaceTraffic_WinForms na src/SpaceTrafic a druhý adresář zcela smažou. Ostatní studenti z projektu využijí pouze data a příp. instrukce k dokumentaci.
+A 2D simulation of cargo transport between space bodies (stars, planets, moons, asteroids), written in C# with [Avalonia UI](https://avaloniaui.net/).
+Created as a semester project for the course KIV/UPG (University of West Bohemia, 2026/2027).
 
-*UPOZORNĚNÍ:* Před odevzdáním (na https://portal.zcu.cz/portal/studium/moje-vyuka/odevzdavani-praci.html) odstraňte všechny soubory, které nejsou pro odevzdávanou práci relevantní, tj. např. pokud pro dokumentaci jste šablonu dokumentace.dot nevyužili, ale využili jste pouze dokumentace.docx, ponechte soubor .docx; analogicky, pokud Vaše práce má být spuštěna pod Windows, ponechte skripty Run.cmd a Build.cmd, pokud pod Linux/Mac, ponechte skripty Run.sh a Build.sh, oba skripty ponechte, pokud práci lze spouštět jak na Windows tak na Linux/Mac.
+Bodies orbit their parents, produce cargo units into their warehouses, and transport ships carry the cargo between them according to the destinations and loading strategies defined in a scenario file.
 
-*UPOZORNĚNÍ:* Kostra se v průběhu semestru může změnit. Studentům je proto doporučeno, aby pro svou práci využili verzovací systém Git, a to tak, že mají dva vzdálené repozitáře: vlastní origin pro FETCH/PULL/PUSH, založený např. na github / gitlab, a upstream pro FETCH/PULL vedoucí na původní zdroj a na výzvu přednášejícího/cvičícího provedli FETCH/PULL z upstream.
+## Features
 
+- Top-down map of the whole system with orbits, bodies and moving ships
+- Ships fly to the point where the target body *will be* when they arrive (no chasing), with their trajectory and ETA shown
+- Ship shapes and colours differ by speed and capacity
+- Click a ship or a body to see its details:
+  - a cargo chart over time (absolute units or % of capacity)
+  - produced and received units
+  - buttons to change key parameters (speed, capacity, transfer speed, strategy, warehouse, production)
+- Heat map of cargo waiting on the bodies, with a legend
+- Time controls: slowest, slower, pause, faster, fastest
+- Zoom, pan and follow the selected object
+- "Clear mode" that hides labels
 
+## Requirements
 
-Návod pro použití s GIT pro úplné začátečníky
----------------------------------------------
-1. Pokud již máte zřízen někde GIT účet umožňující vám zakládat soukromé (private) repozitáře, jděte na krok 3
-2. Založte si účet na https://gitlab.com/ nebo https://bitbucket.org nebo https://github.com. 
-3. Založte nový SOUKROMÝ (private) repozitář a nějak vhodně si ho pojmenujte. Rady, ať založíte .gitignore nebo soubor readme, ignorujte - vy již máte svůj existující projekt.
-4. Získejte HTTPS adresu k vašemu repozitáři (bývá zřetelně uvedena).
-5. Pokud jste tento projekt získali doporučeným klonováním z Git (máte zde skrytý podadresář .git), jděte na krok 8.
-6. Prostřednictvím TortoiseGit (vyvolá se z kontextového menu v průzkumníkovi) nebo Git Extensions (či jiných) založte lokální repozitář v tomto adresáři (Git Create repository here ...). Od této chvíle můžete provádět "commit" a uchovávat lokálně změny.
-7. Vyvolejte Git Commit a všechny soubory "commitujte" do lokálního repozitáře (počáteční/první commit).
-8. Vyvolejte Push a v nastavení "Remote" přidejte nový vzdálený repozitář s názvem "origin" a jako URL volte tu, kterou jste získali v kroku 4 (tj. HTTPS adresu k vašemu repozitáři). Dokončete Push. TortoiseGit si během toho vyžádá vaše přihlašovací údaje a všechny vaše změny (lokálně vedené v podadresáři .git) zkopíruje do vzdáleného repozitáře.
-8. Zkontrolujte, že data jsou skutečně uložena.
+- [.NET SDK 10](https://dotnet.microsoft.com/download)
+- Windows, Linux or macOS
 
-Poznámka: využijte soubor .gitignore pro specifikaci automaticky generovaných souborů (.class, javadoc dokumentace, apod.), aby se tyto soubory neukládaly do Git repozitářů.
+NuGet packages (Avalonia 12, LiveChartsCore) are restored automatically during the build.
+
+## Build
+
+```bash
+./Build.sh        # Linux / macOS
+Build.cmd         # Windows
+```
+
+The build compiles the solution in Release mode and copies the output to `bin/`.
+
+## Run
+
+```bash
+./Run.sh            # Linux / macOS, loads the "default" scenario
+./Run.sh helios     # loads data/helios
+Run.cmd helios      # Windows
+```
+
+Scenarios are loaded from `data/` (when started from the project root) or `../data/` (when started from `src/`).
+
+You can also skip the build scripts during development:
+
+```bash
+cd src
+dotnet run -- solar
+```
+
+If the scenario does not exist or contains an error, the application shows the error message instead of the map.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Left click on a ship / body | Select it and open its info panel |
+| Right mouse drag | Pan the map |
+| Mouse wheel, `+` / `-` | Zoom in / out |
+| `R` | Reset zoom and position |
+| `F` | Follow the selected object |
+| `Space` | Pause / resume time |
+| `M` | Toggle the heat map |
+| `C` | Toggle clear mode (no labels) |
+
+Time speed, zoom, follow, the chart type and object parameters can also be changed with the on-screen buttons.
+
+## Scenarios
+
+Scenario files are in `data/`: `default`, `solar`, `helios`, `helios_large`, `eldoria`, `eldoriaComplex`, `complex`, `test` and `eldoriaTest`.
+
+Each file is plain text with three sections. Lines starting with `#` are comments.
+
+```text
+[BODIES]
+# name   type    size  parent  orbit_radius  initial_angle  angular_speed  warehouse  prod_min  prod_max
+Sun      star    1.50  -       0.00          0              0.000000       0          0         0
+Earth    planet  1.00  Sun     3.00          20             0.986301       500        5         15
+
+[DESTINATIONS]
+# source  destination  probability
+Earth     Mars         70
+
+[SHIPS]
+# name    speed  start  capacity  transfer_speed  strategy  max_loadtime
+Falcon    0.4    Earth  20        10              FULL      0
+```
+
+- Angles are in degrees, counter-clockwise from the positive X axis. `angular_speed` is in degrees per simulation day.
+- One simulation day is one second of real time at normal speed.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `src/` | Source code (`SpaceTraffic.sln`, `SpaceTraffic.csproj`) |
+| `src/MainView.axaml.cs` | Rendering, input handling and the simulation loop |
+| `src/Data.cs` | Scenario parser |
+| `src/AstroBody.cs`, `src/SpaceShip.cs` | Simulation of bodies and ships |
+| `src/Destinations.cs` | Destination probabilities |
+| `src/ObjectWindow.cs` | Info panel and chart of the selected object |
+| `src/HeatMap.cs`, `src/Shapes.cs` | Heat map and vector shapes |
+| `data/` | Scenario files |
+| `doc/` | Documentation (Czech) |
+| `bin/` | Build output |
+
+## License
+
+MIT, see [LICENSE](LICENSE).

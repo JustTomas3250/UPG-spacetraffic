@@ -82,7 +82,9 @@ public partial class MainView: UserControl
 
         try
         {
-            data = new Data("../data/" + scenario);
+            //Run.sh spouští z kořene projektu (data/), VS Code ze složky src (../data/)
+            string path = File.Exists("data/" + scenario) ? "data/" + scenario : "../data/" + scenario;
+            data = new Data(path);
             data.ReadData();
             heatMap = new(data);
             data.SetShipsVisual();
