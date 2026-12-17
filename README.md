@@ -5,6 +5,8 @@ Created as a semester project for the course KIV/UPG (University of West Bohemia
 
 Bodies orbit their parents, produce cargo units into their warehouses, and transport ships carry the cargo between them according to the destinations and loading strategies defined in a scenario file.
 
+Total time spend: `60 hours`
+
 ## Features
 
 - Top-down map of the whole system with orbits, bodies and moving ships
